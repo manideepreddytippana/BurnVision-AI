@@ -52,10 +52,6 @@ export default function Layout(): JSX.Element {
 
     return (
         <div className="min-h-screen bg-background flex relative overflow-hidden">
-            <div className="bg-orb bg-orb-1" />
-            <div className="bg-orb bg-orb-2" />
-            <div className="bg-orb bg-orb-3" />
-            <div className="bg-orb bg-orb-4" />
 
             {sidebarOpen && (
                 <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
@@ -101,7 +97,7 @@ export default function Layout(): JSX.Element {
             </aside>
 
             <div className="flex-1 flex flex-col min-h-screen lg:ml-64">
-                <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-16 bg-card/80 backdrop-blur border-b border-border flex items-center px-4 lg:px-6">
+                <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-16 bg-card/80 dark:bg-[#03050a] backdrop-blur border-b border-border flex items-center px-4 lg:px-6">
                     <Button variant="ghost" size="icon" className="lg:hidden mr-2" onClick={() => setSidebarOpen(!sidebarOpen)}>
                         {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                     </Button>

@@ -39,22 +39,20 @@ interface StatCardProps {
     color: string;
 }
 
-function StatCard({ title, value, subtitle, icon: Icon, color }: StatCardProps): JSX.Element {
+function StatCard({ title, value, subtitle, icon: Icon }: StatCardProps): JSX.Element {
     return (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="h-full">
-            <Card className="stat-card overflow-hidden h-full min-h-[140px]">
-                <CardContent className="p-6 h-full flex flex-col justify-between">
-                    <div className="flex items-start justify-between">
-                        <div>
-                            <p className="text-base font-medium text-muted-foreground">{title}</p>
-                            <p className="text-3xl font-bold mt-1">{value}</p>
-                            <p className="text-sm text-muted-foreground mt-1 min-h-[20px]">{subtitle}</p>
-                        </div>
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color}`}>
-                            <Icon className="w-6 h-6 text-white" />
-                        </div>
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="h-full">
+            <Card className="bg-card border border-border rounded-xl p-5 shadow-editorial-soft h-full flex flex-col justify-between">
+                <div className="flex items-start justify-between">
+                    <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+                        <p className="font-serif text-3xl font-normal mt-1.5 text-foreground">{value}</p>
+                        {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
                     </div>
-                </CardContent>
+                    <div className="w-10 h-10 rounded-lg bg-[#EEF3EC] dark:bg-[#242823] text-[#16563F] dark:text-[#75A88A] flex items-center justify-center shrink-0">
+                        <Icon className="w-5 h-5 stroke-[1.8]" />
+                    </div>
+                </div>
             </Card>
         </motion.div>
     )
@@ -125,42 +123,42 @@ export default function Dashboard(): JSX.Element {
 
     return (
         <div className="space-y-6">
-            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-                <h1 className="text-3xl font-bold tracking-tight text-[#0a2540] dark:text-white font-heading">
-                    Welcome back, {user?.name || 'User'}!
+            <motion.div initial={{ opacity: 0, y: -15 }} animate={{ opacity: 1, y: 0 }}>
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-foreground">
+                    Good morning, {user?.name || 'Mani'}.
                 </h1>
-                <p className="text-muted-foreground">Here's your fitness overview from your workout sessions.</p>
+                <p className="text-sm text-muted-foreground mt-1">Here's your progress overview from your workout sessions.</p>
             </motion.div>
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                     title="Total Calories Burned"
-                    value={stats.totalCalories.toFixed(1)}
+                    value={stats.totalCalories.toFixed(0)}
                     subtitle="Sum of all sessions"
                     icon={Flame}
-                    color="bg-gradient-to-br from-orange-500 to-red-500"
+                    color=""
                 />
                 <StatCard
                     title="Total Workouts"
                     value={stats.totalWorkouts}
                     subtitle="Completed sessions"
                     icon={Activity}
-                    color="bg-gradient-to-br from-blue-500 to-cyan-500"
+                    color=""
                 />
                 <StatCard
                     title="Total Reps"
                     value={stats.totalReps}
-                    subtitle=""
+                    subtitle="Kinematic rep count"
                     icon={Target}
-                    color="bg-gradient-to-br from-purple-500 to-pink-500"
+                    color=""
                 />
                 <StatCard
                     title="Avg Form Score"
                     value={`${formScore}%`}
-                    subtitle="Average quality"
+                    subtitle="Average posture quality"
                     icon={TrendingUp}
-                    color="bg-gradient-to-br from-green-500 to-emerald-500"
+                    color=""
                 />
             </div>
 

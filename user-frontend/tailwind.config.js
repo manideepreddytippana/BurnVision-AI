@@ -15,10 +15,25 @@ export default {
         },
         extend: {
             fontFamily: {
-                sans: ['Inter', 'sans-serif'],
-                heading: ['Inter', 'sans-serif'],
+                sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+                serif: ['"Playfair Display"', 'Georgia', 'Cambria', 'serif'],
+                heading: ['"Playfair Display"', 'Georgia', 'serif'],
             },
             colors: {
+                editorial: {
+                    bg: '#F7F5EF',
+                    surface: '#FBFAF6',
+                    'surface-muted': '#EFEEE7',
+                    text: '#171917',
+                    'text-soft': '#565A55',
+                    'text-muted': '#777B74',
+                    border: '#D9D8D0',
+                    'border-light': '#E7E5DE',
+                    brand: '#16563F',
+                    'brand-dark': '#0F4633',
+                    'brand-soft': '#DCE7DD',
+                    'brand-pale': '#EEF3EC',
+                },
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",
                 ring: "hsl(var(--ring))",
@@ -69,6 +84,11 @@ export default {
                 lg: "var(--radius)",
                 md: "calc(var(--radius) - 2px)",
                 sm: "calc(var(--radius) - 4px)",
+            },
+            boxShadow: {
+                'editorial-soft': '0 8px 24px rgba(23, 25, 23, 0.05)',
+                'editorial-float': '0 24px 60px rgba(23, 25, 23, 0.10), 0 4px 16px rgba(23, 25, 23, 0.04)',
+                'editorial-card': '0 12px 32px rgba(23, 25, 23, 0.06)',
             },
             keyframes: {
                 "accordion-down": {

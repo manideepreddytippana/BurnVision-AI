@@ -31,10 +31,6 @@ export default function Login(): JSX.Element {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/20 rounded-full blur-3xl" />
-                <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-green-500/20 rounded-full blur-3xl" />
-            </div>
 
             <Card className="w-full max-w-md glass-card relative z-10">
                 <CardHeader className="text-center">

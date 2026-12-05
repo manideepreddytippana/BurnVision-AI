@@ -5,7 +5,7 @@
 
 @layer base {
     :root {
-        --background: 225 30% 6%;
+        --background: 223 54% 2.5%;
         --foreground: 210 40% 98%;
         --card: 225 25% 10%;
         --card-foreground: 210 40% 98%;
@@ -50,13 +50,9 @@
     }
 
     body {
+        background-color: #03050a;
         @apply bg-background text-foreground antialiased;
         font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-        background-image:
-            radial-gradient(ellipse 80% 50% at 50% -20%, hsla(160, 84%, 39%, 0.15), transparent),
-            radial-gradient(ellipse 60% 40% at 100% 100%, hsla(45, 100%, 55%, 0.12), transparent),
-            radial-gradient(ellipse 50% 30% at 0% 50%, hsla(45, 100%, 50%, 0.08), transparent),
-            radial-gradient(ellipse 40% 40% at 80% 20%, hsla(45, 100%, 55%, 0.06), transparent);
         min-height: 100vh;
     }
 
@@ -522,72 +518,4 @@
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-}
-
-/* Background Orbs */
-.bg-orb {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(100px);
-    opacity: 0.35;
-    animation: orbFloat 20s ease-in-out infinite;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.bg-orb-1 {
-    width: 400px;
-    height: 400px;
-    background: hsla(160, 84%, 39%, 0.342);
-    top: -100px;
-    left: -100px;
-}
-
-.bg-orb-2 {
-    width: 850px;
-    height: 550px;
-    background: hsla(45, 100%, 55%, 0.11);
-    bottom: -80px;
-    right: -100px;
-    animation-delay: -10s;
-}
-
-/* Sapphire orb - bottom left */
-.bg-orb-3 {
-    width: 300px;
-    height: 300px;
-    background: hsla(220, 90%, 55%, 0.555);
-    bottom: -60px;
-    left: -60px;
-    animation-delay: -5s;
-}
-
-/* Cyan orb - top right */
-.bg-orb-4 {
-    width: 280px;
-    height: 280px;
-    background: hsla(185, 90%, 50%, 0.185);
-    top: 50px;
-    right: 600px;
-    animation-delay: -15s;
-}
-
-@keyframes orbFloat {
-
-    0%,
-    100% {
-        transform: translate(0, 0) scale(1);
-    }
-
-    25% {
-        transform: translate(50px, 50px) scale(1.1);
-    }
-
-    50% {
-        transform: translate(0, 100px) scale(0.9);
-    }
-
-    75% {
-        transform: translate(-50px, 50px) scale(1.05);
-    }
-}
+}

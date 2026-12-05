@@ -278,12 +278,6 @@ function CardItem({
                     </div>
 
                     <div className="md:col-span-6 bg-[#0c0d12] border-t md:border-t-0 md:border-l border-white/[0.08] text-white p-5 sm:p-8 md:p-12 flex flex-col justify-between relative overflow-hidden min-h-[340px] sm:min-h-[500px] md:min-h-[540px]">
-                        <div
-                            className="absolute -top-12 -left-12 w-96 h-96 rounded-full pointer-events-none blur-[100px] opacity-20 dark:opacity-25"
-                            style={{
-                                background: `radial-gradient(circle, ${feature.accentColor} 0%, transparent 70%)`
-                            }}
-                        />
 
                         <div className="absolute -right-24 sm:-right-20 top-1/2 -translate-y-1/2 w-80 sm:w-96 lg:w-[420px] h-80 sm:h-96 lg:h-[420px] pointer-events-none select-none opacity-20 dark:opacity-25 overflow-visible">
                             <svg className="w-full h-full" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">

@@ -146,35 +146,22 @@ export default function Register(): JSX.Element {
     }
 
     return (
-        <div className="min-h-screen w-full flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 pt-24 sm:pt-28 pb-12 bg-[#f8fafc] dark:bg-[#07080e] selection:bg-purple-500 selection:text-white font-sans relative overflow-x-hidden transition-colors duration-300">
-            {/* Ambient Blurred Glow Orbs */}
-            <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-purple-400/10 dark:bg-purple-500/15 blur-[120px] pointer-events-none" />
-            <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-cyan-400/10 dark:bg-cyan-500/15 blur-[120px] pointer-events-none" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] rounded-full bg-indigo-400/5 dark:bg-indigo-500/10 blur-[140px] pointer-events-none" />
+        <div className="min-h-screen w-full flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 pt-24 sm:pt-28 pb-12 bg-[#F7F5EF] dark:bg-[#141614] selection:bg-[#DCE7DD] selection:text-[#16563F] font-sans relative overflow-x-hidden transition-colors duration-300">
 
-            {/* Subtle Geometric Dot Grid Overlay */}
-            <div 
-                className="absolute inset-0 opacity-[0.035] dark:opacity-[0.05] pointer-events-none"
-                style={{
-                    backgroundImage: 'radial-gradient(circle, #000000 1px, transparent 1px)',
-                    backgroundSize: '24px 24px'
-                }}
-            />
-
-            {/* Top Bar: Brand Logo at TOP LEFT of Registration Page, Utilities at Top-Right */}
-            <header className="absolute top-0 left-0 right-0 px-2.5 sm:px-4 py-4 sm:py-5 flex items-center justify-between z-20">
+            {/* Top Bar: Brand Logo at TOP LEFT of Registration Page */}
+            <header className="absolute top-0 left-0 right-0 px-6 sm:px-10 py-5 flex items-center justify-between z-20">
                 <Link to="/" className="inline-flex items-center gap-2.5 group">
                     <img
                         src="/grey_logo.png"
                         alt="BurnVision"
-                        className="h-8 sm:h-9 w-auto object-contain block dark:hidden transition-transform duration-200 group-hover:scale-105"
+                        className="h-8 w-auto object-contain block dark:hidden shrink-0 transition-transform duration-200 group-hover:scale-105"
                     />
                     <img
                         src="/light_logo.png"
                         alt="BurnVision"
-                        className="h-8 sm:h-9 w-auto object-contain hidden dark:block transition-transform duration-200 group-hover:scale-105"
+                        className="h-8 w-auto object-contain hidden dark:block shrink-0 transition-transform duration-200 group-hover:scale-105"
                     />
-                    <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0a2540] dark:text-white font-heading">
+                    <span className="font-serif text-2xl tracking-tight text-[#171917] dark:text-[#F4F2EA] font-normal group-hover:text-[#16563F] dark:group-hover:text-[#75A88A] transition-colors">
                         BurnVision
                     </span>
                 </Link>
@@ -184,14 +171,14 @@ export default function Register(): JSX.Element {
                 </div>
             </header>
 
-            {/* Centered 540px Form Card (18px radius, soft layered shadow, 40px padding) */}
-            <div className="w-full max-w-[540px] bg-white dark:bg-[#111320] rounded-[18px] p-6 sm:p-10 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.08),0_0_1px_1px_rgba(15,23,42,0.04)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.6)] border border-slate-100 dark:border-white/[0.08] relative z-10 transition-all my-auto translate-y-3 sm:translate-y-6 mb-8">
+            {/* Centered Form Card */}
+            <div className="w-full max-w-[500px] bg-[#FBFAF6] dark:bg-[#1B1E1A] rounded-2xl p-6 sm:p-10 shadow-editorial-float border border-[#D9D8D0] dark:border-[#343933] relative z-10 transition-all my-auto translate-y-3 sm:translate-y-6 mb-8">
                     
                     {/* Card Header: Step label & Progress Bar */}
                     <div className="mb-6">
-                        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#0a2540] dark:text-white mb-2">
+                        <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#16563F] dark:text-[#75A88A] mb-2">
                             <span>Step {currentStep} of 3</span>
-                            <span className="text-slate-400 dark:text-slate-500 font-medium normal-case tracking-normal">
+                            <span className="text-[#777B74] font-medium normal-case tracking-normal">
                                 {currentStep === 1 && 'Account details'}
                                 {currentStep === 2 && 'Body measurements'}
                                 {currentStep === 3 && 'Fitness experience'}
@@ -199,9 +186,9 @@ export default function Register(): JSX.Element {
                         </div>
 
                         {/* Progress Bar */}
-                        <div className="w-full h-1.5 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-[#EFEEE7] dark:bg-[#242823] rounded-full overflow-hidden">
                             <motion.div
-                                className="h-full bg-[#0a2540] dark:bg-white rounded-full"
+                                className="h-full bg-[#16563F] dark:bg-[#75A88A] rounded-full"
                                 initial={false}
                                 animate={{
                                     width: currentStep === 1 ? '33.33%' : currentStep === 2 ? '66.66%' : '100%'
@@ -211,12 +198,12 @@ export default function Register(): JSX.Element {
                         </div>
                     </div>
 
-                    {/* Form Heading: 'Create Account' in Dark Navy (#0a2540) */}
+                    {/* Form Heading */}
                     <div className="mb-6">
-                        <h2 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight text-[#0a2540] dark:text-white leading-tight font-heading">
+                        <h2 className="font-serif text-3xl font-normal tracking-tight text-[#171917] dark:text-[#F4F2EA] leading-tight">
                             Create Account
                         </h2>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] mt-1.5 font-normal">
                             {currentStep === 1 && 'Enter your credentials to secure your BurnVision account.'}
                             {currentStep === 2 && 'Calibrate your physical metrics for accurate calorie predictions.'}
                             {currentStep === 3 && 'Choose your baseline level so our AI tailors workouts to you.'}
