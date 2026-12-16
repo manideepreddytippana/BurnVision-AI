@@ -170,8 +170,8 @@ class CalorieValidationService:
             client_cals = config['client_calories']
             is_time_based = config.get('is_time_based', False)
 
-            server_cals = self._calculate_met_calories(
-                exercise_key, user_weight, reps, active_minutes, is_time_based
+            server_cals = self.estimate_exercise_calories(
+                exercise_key, user_weight, reps, is_time_based
             )
 
             result.server_calories[f'{exercise_key.value}_calories'] = server_cals
@@ -262,13 +262,13 @@ class CalorieValidationService:
        
         return (met * 3.5 * weight_kg * duration_minutes) / 200.0
 
-    def _calculate_met_calories(
+    def estimate_exercise_calories(
         self,
         exercise_key: str,
         weight_kg: float,
         reps_or_seconds: int,
-        total_active_minutes: float,
         is_time_based: bool = False,
+        max_duration_minutes: float | None = None,
     ) -> float:
         
         if reps_or_seconds <= 0:
@@ -285,6 +285,8 @@ class CalorieValidationService:
             seconds_per_rep = self._get_seconds_per_rep(exercise_key)
             duration_minutes = (reps_or_seconds * seconds_per_rep) / 60.0
 
+        if max_duration_minutes is not None:
+            duration_minutes = min(duration_minutes, max_duration_minutes)
         return self._met_formula(met, weight_kg, duration_minutes)
 
     @staticmethod

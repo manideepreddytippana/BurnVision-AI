@@ -1,4 +1,5 @@
 from marshmallow import Schema, fields, validate
+from app.services.workout_energy import EXERCISE_GROSS_MET, FORM_CUES, MAX_WORKOUT_MS, TRACKING_VERSION
 
 class StartWorkoutSchema(Schema):
     room_id = fields.Integer()
@@ -20,10 +21,30 @@ class EndWorkoutSchema(Schema):
     form_quality_score = fields.Float(validate=validate.Range(min=0, max=100))
     context_factors = fields.Dict()
 
+class WorkoutTrackingSchema(Schema):
+    version = fields.Integer(required=True, strict=True, validate=validate.Equal(TRACKING_VERSION))
+    session_id = fields.UUID(required=True)
+    elapsed_ms = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS))
+    active_ms = fields.Dict(
+        keys=fields.String(validate=validate.OneOf(EXERCISE_GROSS_MET)),
+        values=fields.Integer(strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS)),
+        required=True,
+    )
+    untracked_ms = fields.Integer(strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS), load_default=0)
+    partial_reps = fields.Integer(strict=True, validate=validate.Range(min=0, max=10000), load_default=0)
+    form_observed_ms = fields.Integer(strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS), load_default=0)
+    cue_counts = fields.Dict(
+        keys=fields.String(validate=validate.OneOf(FORM_CUES)),
+        values=fields.Integer(strict=True, validate=validate.Range(min=0, max=10000)),
+        load_default=dict,
+    )
+
+
 class SaveLiveSessionSchema(Schema):
     start_time = fields.String()
     weight = fields.Float(validate=validate.Range(min=20, max=500))
     active_minutes = fields.Float(validate=validate.Range(min=0, max=1440), load_default=0)
+    tracking = fields.Nested(WorkoutTrackingSchema)
 
     squat_reps = fields.Integer(validate=validate.Range(min=0, max=10000), load_default=0)
     pushup_reps = fields.Integer(validate=validate.Range(min=0, max=10000), load_default=0)

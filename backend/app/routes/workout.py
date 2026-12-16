@@ -8,18 +8,40 @@ from app.models import (
     LiveWorkoutSession,
     LiveWorkoutSessionSuggestion,
     MotionFrame,
+    RoomChallenge,
     User,
     Workout,
 )
 from app.services.sarvam_ai_service import get_sarvam_ai_service
 from app.services.calorie_validation_service import get_calorie_validation_service
+from app.services.workout_energy import EXERCISE_GROSS_MET, FORM_CUES, TRACKING_VERSION, summarize_tracked_energy
 from app.rate_limiter import limiter, RATE_LIMIT_COMPUTE, RATE_LIMIT_READ, RATE_LIMIT_WRITE
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 from app.schemas import validate_with
 from app.schemas.workout import StartWorkoutSchema, EndWorkoutSchema, SaveLiveSessionSchema, MotionFrameSchema
 
 workout_bp = Blueprint('workout', __name__)
+
+
+@workout_bp.get('/tracking-profile')
+@limiter.limit(RATE_LIMIT_READ)
+@jwt_required()
+def tracking_profile():
+    return {'version': TRACKING_VERSION, 'gross_met': EXERCISE_GROSS_MET}
+
+
+def _tracked_summary(tracking):
+    cues = tracking['cue_counts']
+    summary = []
+    if cues:
+        main_cue = max(cues, key=cues.get)
+        summary.append(FORM_CUES[main_cue])
+    if tracking['partial_reps']:
+        summary.append(f"{tracking['partial_reps']} partial movements were recorded. Complete the selected range and return before the next rep.")
+    if tracking['untracked_ms'] >= 1000:
+        summary.append(f"The camera could not assess {tracking['untracked_ms'] / 1000:.0f} seconds. Check your framing before the next set.")
+    return summary
 
 
 def _build_live_session_ai_summary(ai_payload):
@@ -66,12 +88,15 @@ def _build_live_session_ai_summary(ai_payload):
 @validate_with(StartWorkoutSchema)
 def start_workout(validated_data):
     user_id = int(get_jwt_identity())
+    room_id = validated_data.get('room_id')
+    if room_id is not None and db.session.get(RoomChallenge, room_id) is not None:
+        return {'message': 'Join live challenges through Workout Rooms.'}, 409
     
     user = User.query.get(user_id)
     
     workout = Workout(
         user_id=user_id,
-        room_id=validated_data.get('room_id'),
+        room_id=room_id,
         environment=validated_data.get('environment', 'indoor'),
         exercise_type=validated_data.get('exercise_type'),
         context_factors={
@@ -158,8 +183,16 @@ def end_workout(workout_id, validated_data):
 def save_live_session(validated_data):
     try:
         user_id = int(get_jwt_identity())
-        
-        user = User.query.get(user_id)
+        tracking = validated_data.get('tracking')
+        client_session_id = str(tracking['session_id']) if tracking else None
+        if tracking:
+            db.session.rollback()
+            user = db.session.get(User, user_id, with_for_update=True)
+            existing = LiveWorkoutSession.query.filter_by(user_id=user_id, client_session_id=client_session_id).first()
+            if existing:
+                return jsonify({'session': existing.to_dict(), 'ai_summary': _tracked_summary(existing.tracking)}), 200
+        else:
+            user = db.session.get(User, user_id)
         
         exercises = []
         if validated_data.get('squat_reps', 0) > 0:
@@ -184,8 +217,6 @@ def save_live_session(validated_data):
         if validated_data.get('bicycle_crunch_reps', 0) > 0:
             exercises.append('bicycle_crunch')
         
-        exercises_done = ','.join(exercises) if exercises else 'none'
-        
         start_time = datetime.utcnow()
         if validated_data.get('start_time'):
             start_time_str = validated_data.get('start_time')
@@ -194,6 +225,8 @@ def save_live_session(validated_data):
                 start_time_str = start_time_str[:-1] + '+00:00'
             try:
                 start_time = datetime.fromisoformat(start_time_str)
+                if start_time.tzinfo is not None:
+                    start_time = start_time.astimezone(timezone.utc).replace(tzinfo=None)
             except ValueError:
                 start_time = datetime.utcnow()
         
@@ -205,33 +238,46 @@ def save_live_session(validated_data):
             validated_data.get('leg_raise_reps', 0) + validated_data.get('bicycle_crunch_reps', 0)
         )
         
-        frontend_active_minutes = validated_data.get('active_minutes', 0)
-        if frontend_active_minutes < 0.1 and start_time:
-            time_diff = (datetime.utcnow() - start_time.replace(tzinfo=None) if start_time.tzinfo else datetime.utcnow() - start_time)
-            frontend_active_minutes = round(time_diff.total_seconds() / 60, 2)
-        
-        user_weight = validated_data.get('weight', user.weight if user else 70)
-        
-        calorie_validator = get_calorie_validation_service()
-        calorie_validation = calorie_validator.validate_live_session(
-            data=validated_data,
-            user_weight=user_weight,
-            active_minutes=frontend_active_minutes,
-        )
-        
-        if calorie_validation.is_rejected:
-            return jsonify({
-                'error': {
-                    'code': 'CALORIE_VALIDATION_REJECTED',
-                    'message': 'One or more calorie values are physiologically impossible and cannot be saved.',
-                    'validation': calorie_validation.to_dict(),
-                }
-            }), 422
-        
-        server_cals = calorie_validation.server_calories
+        user_weight = validated_data.get('weight', user.weight if user else None)
+        calorie_validation = None
+        if tracking:
+            durations = tracking['active_ms']
+            active_ms = sum(durations.values())
+            if active_ms + tracking['untracked_ms'] > tracking['elapsed_ms'] or tracking['form_observed_ms'] > tracking['elapsed_ms']:
+                return {'message': 'Tracked time exceeds the workout clock.'}, 422
+            if total_reps > (tracking['elapsed_ms'] // 220) + 1:
+                return {'message': 'Rep count exceeds the workout clock.'}, 422
+            try:
+                server_cals = summarize_tracked_energy(user_weight, durations)
+            except ValueError as error:
+                return {'message': str(error)}, 422
+            tracking = {**tracking, 'session_id': client_session_id}
+            frontend_active_minutes = active_ms / 60_000
+            validated_data['plank_seconds'] = durations.get('plank', 0) / 1000
+            exercises = list(dict.fromkeys([*exercises, *(exercise for exercise, duration in durations.items() if duration)]))
+        else:
+            user_weight = user_weight if user_weight is not None else 70
+            frontend_active_minutes = validated_data.get('active_minutes', 0)
+            if frontend_active_minutes < 0.1 and start_time:
+                time_diff = datetime.utcnow() - start_time.replace(tzinfo=None)
+                frontend_active_minutes = round(time_diff.total_seconds() / 60, 2)
+            calorie_validation = get_calorie_validation_service().validate_live_session(
+                data=validated_data, user_weight=user_weight, active_minutes=frontend_active_minutes,
+            )
+            if calorie_validation.is_rejected:
+                return jsonify({
+                    'error': {
+                        'code': 'CALORIE_VALIDATION_REJECTED',
+                        'message': 'The session calorie data failed validation.',
+                        'validation': calorie_validation.to_dict(),
+                    },
+                }), 422
+            server_cals = calorie_validation.server_calories
         
         session = LiveWorkoutSession(
             user_id=user_id,
+            client_session_id=client_session_id,
+            tracking=tracking,
             session_date=datetime.utcnow().date(),
             start_time=start_time,
             end_time=datetime.utcnow(),
@@ -267,7 +313,7 @@ def save_live_session(validated_data):
             consistency=validated_data.get('consistency', 0),
             cadence=validated_data.get('cadence', 0),
             active_minutes=frontend_active_minutes,
-            exercises_done=exercises_done
+            exercises_done=','.join(exercises) if exercises else 'none'
         )
         
         db.session.add(session)
@@ -318,11 +364,29 @@ def save_live_session(validated_data):
             stats.avg_calories_per_session = stats.total_calories / stats.total_sessions
             
             all_sessions = LiveWorkoutSession.query.filter_by(user_id=user_id).all()
-            total_form = sum(s.form_score for s in all_sessions)
-            stats.avg_form_score = total_form / len(all_sessions) if all_sessions else 0
+            form_scores = [s.form_score for s in all_sessions if not s.tracking or s.tracking.get('form_observed_ms')]
+            stats.avg_form_score = sum(form_scores) / len(form_scores) if form_scores else 0
         
-        db.session.commit()
+        if tracking:
+            db.session.flush()
+            summary = _tracked_summary(tracking)
+            insight = LiveWorkoutSessionSuggestion(
+                live_workout_session_id=session.id,
+                user_id=user_id,
+                session_data=session.to_dict(),
+                ai_suggestions={'provider': 'workout-tracker', 'success': True},
+                summary_points=summary,
+            )
+            db.session.add(insight)
+            db.session.commit()
+            return jsonify({
+                'message': 'Session saved successfully',
+                'session': session.to_dict(),
+                'statistics': stats.to_dict(),
+                'ai_summary': summary,
+            }), 201
 
+        db.session.commit()
         ai_suggestion_row = None
         ai_summary = []
 
@@ -380,12 +444,6 @@ def save_live_session(validated_data):
             ai_summary = _build_live_session_ai_summary(ai_payload)
 
             linked_explanation = None
-            requested_explanation_id = data.get('calorie_prediction_explanation_id')
-            if requested_explanation_id:
-                linked_explanation = CaloriePredictionExplanation.query.filter_by(
-                    id=int(requested_explanation_id),
-                    user_id=user_id,
-                ).first()
             if not linked_explanation:
                 linked_explanation = (
                     CaloriePredictionExplanation.query.filter_by(user_id=user_id)
@@ -435,7 +493,7 @@ def save_live_session(validated_data):
             'ai_summary': ai_summary,
         }
         
-        if calorie_validation.issues:
+        if calorie_validation and calorie_validation.issues:
             response_data['calorie_validation'] = calorie_validation.to_dict()
         
         return jsonify(response_data), 201
@@ -708,15 +766,6 @@ def _generate_session_alerts(user_id, latest_session, recent_sessions):
         return None
     
     alerts_created = []
-    
-    if latest_session.form_score < 60:
-        alert = _create_alert_if_new(
-            'injury_risk', 'critical',
-            f"Your last workout had a form score of {latest_session.form_score:.1f}%, which increases injury risk.",
-            'Review exercise tutorials and focus on form over reps. Consider reducing intensity.'
-        )
-        if alert:
-            alerts_created.append(alert)
     
     if len(recent_sessions) > 1:
         max_calories = max(s.total_calories for s in recent_sessions)
