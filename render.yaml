@@ -6,7 +6,7 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt && flask db upgrade
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 120 main:app
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 32 --timeout 120 main:app
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.9 
@@ -22,6 +22,12 @@ services:
         sync: false
       - key: SARVAM_API_KEY
         sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
 
   # User Frontend
   - type: web
@@ -30,6 +36,9 @@ services:
     rootDir: user-frontend
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
     routes:
       - type: rewrite
         source: /*
