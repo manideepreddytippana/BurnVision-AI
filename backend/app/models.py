@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime
+from uuid import uuid4
 import bcrypt
 
 class TokenBlocklist(db.Model):
@@ -129,11 +130,64 @@ class Workout(db.Model):
             'duration': (self.end_time - self.start_time).total_seconds() if self.end_time and self.start_time else None
         }
 
+class RoomChallenge(db.Model):
+    __tablename__ = 'room_challenges'
+
+    room_id = db.Column(db.Integer, db.ForeignKey('rooms.id'), primary_key=True)
+    exercise = db.Column(db.String(32), nullable=False)
+    status = db.Column(db.String(16), nullable=False, default='lobby')
+    lobby_expires_at = db.Column(db.DateTime, nullable=False)
+    starts_at = db.Column(db.DateTime)
+    ends_at = db.Column(db.DateTime)
+    finished_at = db.Column(db.DateTime)
+    winner_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    revision = db.Column(db.Integer, nullable=False, default=1)
+    tracking_version = db.Column(db.Integer, nullable=False, server_default='1')
+    goal_type = db.Column(db.String(16), nullable=False, server_default='calories')
+    goal_target = db.Column(db.Integer)
+
+    room = db.relationship('Room', backref=db.backref('challenge', uselist=False))
+
+    __table_args__ = (
+        db.Index('ix_room_challenges_lobby_expiry', 'status', 'lobby_expires_at'),
+        db.Index('ix_room_challenges_end', 'status', 'ends_at'),
+    )
+
+
+class RoomParticipant(db.Model):
+    __tablename__ = 'room_participants'
+
+    room_id = db.Column(db.Integer, db.ForeignKey('room_challenges.room_id'), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), primary_key=True, index=True)
+    video_identity = db.Column(db.String(32), nullable=False, default=lambda: uuid4().hex)
+    weight_kg = db.Column(db.Float, nullable=False)
+    joined_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    reps = db.Column(db.Integer, nullable=False, default=0)
+    score_milli_kcal = db.Column(db.Integer, nullable=False, default=0)
+    active_ms = db.Column(db.Integer, nullable=False, server_default='0')
+    last_scored_at = db.Column(db.DateTime)
+
+    user = db.relationship('User')
+
+
+class RoomPushSubscription(db.Model):
+    __tablename__ = 'room_push_subscriptions'
+
+    endpoint_hash = db.Column(db.String(64), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    endpoint = db.Column(db.Text, nullable=False)
+    p256dh = db.Column(db.String(88), nullable=False)
+    auth = db.Column(db.String(24), nullable=False)
+
+
 class LiveWorkoutSession(db.Model):
     __tablename__ = 'live_workout_sessions'
+    __table_args__ = (db.UniqueConstraint('user_id', 'client_session_id', name='uq_live_session_client_id'),)
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    client_session_id = db.Column(db.String(36))
+    tracking = db.Column(db.JSON)
     session_date = db.Column(db.Date, default=datetime.utcnow().date)
     start_time = db.Column(db.DateTime, default=datetime.utcnow)
     end_time = db.Column(db.DateTime)
@@ -190,6 +244,7 @@ class LiveWorkoutSession(db.Model):
             'start_time': self.start_time.isoformat() if self.start_time else None,
             'end_time': self.end_time.isoformat() if self.end_time else None,
             'user_weight': self.user_weight,
+            'tracking': self.tracking,
             
             'squat_calories': self.squat_calories,
             'pushup_calories': self.pushup_calories,
@@ -368,6 +423,7 @@ class Alert(db.Model):
     is_read = db.Column(db.Boolean, default=False)
     owner_notified = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    room_id = db.Column(db.Integer, db.ForeignKey('rooms.id', ondelete='SET NULL'), index=True)
     
     def to_dict(self):
         return {
@@ -379,6 +435,7 @@ class Alert(db.Model):
             'suggestion': self.suggestion,
             'is_read': self.is_read,
             'owner_notified': self.owner_notified,
+            'room_id': self.room_id,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 
