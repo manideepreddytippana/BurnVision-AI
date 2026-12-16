@@ -58,6 +58,7 @@ BurnVision AI is architected as an enterprise-grade monorepo containing:
 
 ### For Users
 - 📹 **Live Camera Workout Tracker**: Real-time pose landmark detection, rep counter, form quality evaluation, velocity analysis, and audio/visual cues for 10 distinct bodyweight & HIIT exercises.
+- **Workout Rooms** let two to six users compete in any of the ten tracked exercises, with a shared timer, camera grid, and live leaderboard. Participants can enable private voice coaching while their room microphone is muted.
 - ⚡ **Standard Calorie Prediction Studio**: Instant energy expenditure forecasting based on biometric profile (age, gender, height, weight, duration, heart rate, body temperature) across multiple ML algorithms.
 - 🎯 **Advanced Calorie Prediction Studio**: Precision multi-factor prediction incorporating resting BPM, average BPM, workout type, exercise name, sets, reps, difficulty, experience level, water intake, and frequency.
 - 🧪 **Interactive Model Training & Custom Splits**: On-the-fly model re-training with custom train/test splits (e.g., 70/30, 80/20) and real-time performance evaluation ($R^2$, MAE, MSE, RMSE, Explained Variance).
@@ -518,6 +519,16 @@ This launches:
 ---
 
 ### Native Local Development
+
+#### Workout Rooms
+
+Run the backend and user frontend as described below. Apply the database migration with `flask db upgrade` and set a body weight in each test user's profile. Use two browser profiles or an ordinary window and a private window to join the same room with different accounts.
+
+Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` in the backend environment to enable group video. Keep these settings on the backend. For local testing, run `livekit-server --dev` and use `ws://localhost:7880`, `devkey`, and `secret`. Use your LiveKit project's WSS URL and credentials for a hosted deployment. [LiveKit local setup](https://docs.livekit.io/transport/self-hosting/local/)
+
+Run the backend with `python main.py` for native local development. The Docker and Render entry points use one threaded Gunicorn worker for both the REST API and Socket.IO. When the frontend and API have different origins, set `VITE_API_BASE_URL` to the backend origin and include the frontend origin in `CORS_ALLOWED_ORIGINS`.
+
+In-app room invitations are enabled by default. To offer opt-in device notifications, set `WEB_PUSH_PUBLIC_KEY` and `WEB_PUSH_PRIVATE_KEY` to a VAPID key pair in base64url form and set `WEB_PUSH_CONTACT` to a contact URI such as `mailto:admin@example.com`. This enables the **Enable device alerts** button on the Rooms page. Browsers require HTTPS or localhost, and iPhone and iPad users enable push from the Home Screen web app. [Web Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [WebKit Web Push](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
 
 #### 1. Database Setup
 Ensure MySQL is running locally and create the database:
