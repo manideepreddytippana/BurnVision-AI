@@ -11,6 +11,8 @@
         "test": "vitest"
     },
     "dependencies": {
+        "@livekit/components-react": "^2.9.26",
+        "@mediapipe/tasks-vision": "^1.4.0",
         "@radix-ui/react-alert-dialog": "^1.0.5",
         "@radix-ui/react-avatar": "^1.0.4",
         "@radix-ui/react-dialog": "^1.0.5",
@@ -30,12 +32,14 @@
         "framer-motion": "^10.16.0",
         "jspdf": "^4.0.0",
         "jspdf-autotable": "^5.0.7",
+        "livekit-client": "^2.26.3",
         "lucide-react": "^0.300.0",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
         "react-markdown": "^10.1.0",
         "react-router-dom": "^6.21.0",
         "recharts": "^2.10.0",
+        "socket.io-client": "^4.8.4",
         "tailwind-merge": "^2.2.0",
         "tailwindcss-animate": "^1.0.7"
     },

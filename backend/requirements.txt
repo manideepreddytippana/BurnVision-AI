@@ -16,6 +16,10 @@ Flask-JWT-Extended==4.7.1
 Flask-SQLAlchemy==3.1.1
 Flask-Migrate==4.0.4
 Flask-Limiter==4.1.1
+Flask-SocketIO==5.7.2
+simple-websocket==1.1.0
+livekit-api==1.2.1
+pywebpush==2.3.0
 gunicorn==26.2.0
 google-ai-generativelanguage==0.6.15
 google-api-core>=2.24.0
