@@ -2,11 +2,12 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
 const titles: Record<string, string> = {
-    '/': 'BurnVision - Real-Time Fitness Tracking & Calorie Burn Prediction',
-    '/login': 'Login',
-    '/register': 'Create Account',
-    '/dashboard': 'Fitness Overview',
-    '/workout': 'Real Time Tracking',
+    '/': 'BurnVision | Put Your Effort in Focus',
+    '/login': 'Sign in',
+    '/register': 'Create an account',
+    '/dashboard': 'Your training',
+    '/workout': 'Live Workout',
+    '/rooms': 'Workout Rooms',
     '/profile': 'My Profile',
     '/insights': 'Fitness Insights',
     '/alerts': 'Health Alerts',
@@ -23,7 +24,7 @@ export function PageTitle() {
 
     useEffect(() => {
         const path = location.pathname
-        const title = titles[path] || 'BurnVision'
+        const title = titles[path] || (path.startsWith('/rooms/') ? 'Workout Room' : 'BurnVision')
         document.title = title
     }, [location])
 

@@ -1,0 +1,110 @@
+/* Application treatments drawn from the public landing page. */
+.app-page-title {
+    font-family: 'Barlow Condensed', Impact, 'Arial Narrow', sans-serif;
+    font-size: clamp(2.75rem, 4vw, 4rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.workspace h2 {
+    font-family: 'Barlow Condensed', Impact, 'Arial Narrow', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+}
+
+/* Orange fills keep dark lettering; small accent text uses the deeper ink. */
+.text-primary {
+    color: hsl(var(--accent-foreground));
+}
+
+.workspace main > div > header:first-child,
+.workspace main > div > .app-page-title:first-child {
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid hsl(var(--border));
+}
+
+.app-skip-link {
+    position: fixed;
+    top: -6rem;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+}
+
+.app-skip-link:focus {
+    top: 0.75rem;
+}
+
+/* Legacy panel names share the same solid, bordered surface. */
+.burnvision-liquid-glass,
+.dark .burnvision-liquid-glass,
+.burnvision-liquid-glass-card,
+.dark .burnvision-liquid-glass-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.progress-luxury-bar {
+    background: hsl(var(--primary));
+    box-shadow: none;
+}
+
+.alert-badge {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.alert-badge.critical {
+    background: hsl(var(--destructive) / 0.1);
+    color: hsl(var(--destructive));
+    border-color: hsl(var(--destructive) / 0.3);
+    box-shadow: none;
+}
+
+.alert-badge.warning {
+    background: #986a4015;
+    color: #805025;
+    border-color: #986a4040;
+}
+
+.alert-badge.info {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+    border-color: hsl(var(--primary) / 0.3);
+}
+
+.alert-badge.success {
+    background: #70835a15;
+    color: #526440;
+    border-color: #70835a40;
+    box-shadow: none;
+}
+
+.dark .alert-badge.warning { color: #e9bc89; }
+.dark .alert-badge.success { color: #b5c79b; }
+
+input[type='date'] {
+    color-scheme: light;
+}
+
+.dark input[type='date'] {
+    color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace *, .auth-shell * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

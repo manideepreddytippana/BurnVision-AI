@@ -37,7 +37,7 @@ export function LoadingBar() {
                         animate={{ width: `${progress}%`, opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ ease: "easeInOut", duration: 0.3 }}
-                        className="h-full bg-gradient-to-r from-purple-500 to-blue-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]"
+                        className="h-full bg-primary"
                     />
                 </div>
             )}

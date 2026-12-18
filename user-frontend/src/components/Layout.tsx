@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import { Link, Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useRoomSocket } from '../contexts/RoomRealtimeContext'
 import { Button } from './ui/button'
+import { Brand } from './Brand'
 import { Avatar, AvatarFallback } from './ui/avatar'
 import {
     LayoutDashboard,
@@ -17,12 +19,16 @@ import {
     History,
     Brain,
     Dumbbell,
-    Activity
+    Activity,
+    Users
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import api from '../services/api'
 import LogoutModal from './LogoutModal'
 import { ThemeToggle } from './ui/ThemeToggle'
+import { Toast, ToastAction, ToastClose, ToastDescription, ToastTitle, ToastViewport } from './ui/toast'
+import type { RoomInvitation } from '../services/rooms'
+import { disableRoomPush } from '../services/roomPush'
 
 interface NavItem {
     path: string;
@@ -30,30 +36,65 @@ interface NavItem {
     label: string;
 }
 
-const navItems: NavItem[] = [
-    { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    { path: '/workout', icon: Camera, label: 'Live Workout' },
-    { path: '/realtime-insights', icon: Activity, label: 'Realtime Insights' },
-    { path: '/stats', icon: BarChart3, label: 'Statistics' },
-    { path: '/calorie-predict', icon: Calculator, label: 'Calorie Predict' },
-    { path: '/advanced-calorie-predict', icon: Dumbbell, label: 'Advanced Predict' },
-    { path: '/insights', icon: Lightbulb, label: 'AI Insights' },
-    { path: '/all-predictions', icon: History, label: 'All Predictions' },
-    { path: '/alerts', icon: Bell, label: 'Alerts' },
-    { path: '/model-metrics', icon: Brain, label: 'Model Metrics' },
-    { path: '/profile', icon: User, label: 'Profile' },
+const navGroups: { label: string; items: NavItem[] }[] = [
+    { label: 'Training', items: [
+        { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+        { path: '/workout', icon: Camera, label: 'Live Workout' },
+        { path: '/rooms', icon: Users, label: 'Workout Rooms' },
+        { path: '/stats', icon: BarChart3, label: 'Statistics' },
+    ] },
+    { label: 'Insights', items: [
+        { path: '/realtime-insights', icon: Activity, label: 'Realtime Insights' },
+        { path: '/calorie-predict', icon: Calculator, label: 'Calorie Predict' },
+        { path: '/advanced-calorie-predict', icon: Dumbbell, label: 'Advanced Predict' },
+        { path: '/insights', icon: Lightbulb, label: 'AI Insights' },
+        { path: '/all-predictions', icon: History, label: 'All Predictions' },
+        { path: '/model-metrics', icon: Brain, label: 'Model Metrics' },
+    ] },
+    { label: 'Account', items: [
+        { path: '/alerts', icon: Bell, label: 'Alerts' },
+        { path: '/profile', icon: User, label: 'Profile' },
+    ] },
 ]
 
 export default function Layout(): JSX.Element {
     const { user, logout } = useAuth()
+    const socket = useRoomSocket()
     const navigate = useNavigate()
     const [sidebarOpen, setSidebarOpen] = useState(false)
+
+    useEffect(() => {
+        if (!sidebarOpen) return
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setSidebarOpen(false)
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+    }, [sidebarOpen])
     const [unreadAlerts, setUnreadAlerts] = useState(0)
     const [showLogoutModal, setShowLogoutModal] = useState(false)
+    const [invitation, setInvitation] = useState<RoomInvitation>()
 
     useEffect(() => {
         fetchUnreadCount()
     }, [])
+
+    useEffect(() => {
+        const refresh = () => {
+            void api.get('/alerts/unread-count').then(({ data }) => setUnreadAlerts(data.unread_count)).catch(() => {})
+        }
+        const handleInvitation = (item: RoomInvitation) => {
+            if (item.host_id === user?.id) return
+            setInvitation(item)
+            refresh()
+        }
+        socket.on('rooms:opened', handleInvitation)
+        socket.on('connect', refresh)
+        return () => {
+            socket.off('rooms:opened', handleInvitation)
+            socket.off('connect', refresh)
+        }
+    }, [socket, user?.id])
 
     const fetchUnreadCount = async () => {
         try {
@@ -62,7 +103,7 @@ export default function Layout(): JSX.Element {
 
             if (count === 0) {
                 try {
-                    
+
                     const sessionsRes = await api.get('/workout/sessions?limit=20')
                     const sessions = sessionsRes.data.sessions || []
 
@@ -79,7 +120,7 @@ export default function Layout(): JSX.Element {
                 }
             }
 
-            setUnreadAlerts(count)
+            setUnreadAlerts(response.data.unread_count || 0)
         } catch (error) {
             console.error('Failed to fetch alerts count:', error)
         }
@@ -101,16 +142,6 @@ export default function Layout(): JSX.Element {
                 severity: 'warning',
                 message: `You've worked out ${uniqueDates.size} days in a row! Your muscles need recovery time.`,
                 suggestion: 'Take a rest day or do light stretching/yoga for active recovery.',
-                is_read: false
-            })
-        }
-
-        if (latestSession.form_score < 60) {
-            alerts.push({
-                alert_type: 'injury_risk',
-                severity: 'critical',
-                message: `Your last workout had a form score of ${latestSession.form_score.toFixed(0)}%, which increases injury risk.`,
-                suggestion: 'Review exercise tutorials and focus on form over reps.',
                 is_read: false
             })
         }
@@ -143,8 +174,9 @@ export default function Layout(): JSX.Element {
         setShowLogoutModal(true)
     }
 
-    const confirmLogout = (): void => {
+    const confirmLogout = async (): Promise<void> => {
         setShowLogoutModal(false)
+        await disableRoomPush().catch(() => {})
         logout()
         navigate('/login')
     }
@@ -159,7 +191,21 @@ export default function Layout(): JSX.Element {
     }
 
     return (
-        <div className="min-h-screen bg-background flex relative overflow-hidden">
+        <div className="workspace min-h-screen bg-background flex relative overflow-hidden">
+            <a className="app-skip-link" href="#workspace-main">Skip to content</a>
+            {invitation && (
+                <Toast key={invitation.id} defaultOpen onOpenChange={(open) => { if (!open) setInvitation(undefined) }}>
+                    <div className="min-w-0">
+                        <ToastTitle>Workout room open</ToastTitle>
+                        <ToastDescription>{invitation.message}</ToastDescription>
+                    </div>
+                    <ToastAction asChild altText="Open the workout room">
+                        <Link to={`/rooms/${invitation.id}`} onClick={() => setInvitation(undefined)}>Join room</Link>
+                    </ToastAction>
+                    <ToastClose />
+                </Toast>
+            )}
+            <ToastViewport />
 
             <AnimatePresence>
                 {sidebarOpen && (
@@ -173,106 +219,61 @@ export default function Layout(): JSX.Element {
                 )}
             </AnimatePresence>
 
-            <aside className={`fixed top-0 left-0 z-50 h-screen w-64 bg-card border-r border-border transform transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
-                <div className="flex flex-col h-full">
-                    <div className="p-5 sm:p-6 border-b border-border">
-                        <div 
-                            className="flex items-center gap-2.5 cursor-pointer select-none transition-transform duration-200 hover:scale-[1.02] active:scale-95" 
-                            onClick={() => navigate("/")}
-                        >
-                            <img
-                                src="/grey_logo.png"
-                                alt="BurnVision Logo"
-                                className="h-9 w-auto object-contain block dark:hidden shrink-0"
-                            />
-                            <img
-                                src="/light_logo.png"
-                                alt="BurnVision Logo"
-                                className="h-9 w-auto object-contain hidden dark:block shrink-0"
-                            />
-                            <span className="text-xl font-bold tracking-tight text-[#0a2540] dark:text-white font-heading">
-                                BurnVision
-                            </span>
+            <aside
+                id="workspace-navigation"
+                aria-label="Workout app navigation"
+                className={`fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[15rem] flex-col border-r bg-background transition-transform duration-200 motion-reduce:transition-none ${sidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'}`}
+            >
+                <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
+                    <Brand />
+                    <Button type="button" variant="ghost" size="icon" aria-label="Close navigation" className="lg:hidden" onClick={() => setSidebarOpen(false)}>
+                        <X size={19} />
+                    </Button>
+                </div>
+                <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-5" aria-label="Workout app">
+                    {navGroups.map((group) => (
+                        <div key={group.label} className="space-y-1">
+                            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{group.label}</p>
+                            {group.items.map((item) => (
+                                <NavLink key={item.path} to={item.path} onClick={() => setSidebarOpen(false)} className={({ isActive }) => isActive ? 'sidebar-link active' : 'sidebar-link'}>
+                                    <item.icon className="h-[17px] w-[17px] shrink-0" />
+                                    {item.label}
+                                </NavLink>
+                            ))}
                         </div>
-                    </div>
+                    ))}
+                </nav>
 
-                    <nav className="flex-1 p-4 space-y-1">
-                        {navItems.map((item) => (
-                            <NavLink
-                                key={item.path}
-                                to={item.path}
-                                onClick={() => setSidebarOpen(false)}
-                                className={({ isActive }) => `sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive ? 'active bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary'}`}
-                            >
-                                <item.icon className="w-5 h-5" />
-                                <span>{item.label}</span>
-                            </NavLink>
-                        ))}
-                    </nav>
-
-                    <div className="p-4 border-t border-border">
-                        <div className="flex items-center gap-3 mb-4">
-                            <Avatar>
-                                <AvatarFallback className="bg-primary/20 text-primary">
-                                    {user?.name ? getInitials(user.name) : 'U'}
-                                </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate">{user?.name || 'User'}</p>
-                                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                            </div>
-                        </div>
-                        <Button
-                            variant="outline"
-                            className="gap-2 border-foreground/20 hover:bg-red-500 hover:border-red-500 hover:text-white transition-colors group"
-                            onClick={handleLogout}
-                        >
-                            <LogOut className="w-4 h-4 group-hover:text-white" />
-                            Logout
-                        </Button>
+                <div className="flex shrink-0 items-center gap-3 border-t px-4 py-3.5">
+                    <Avatar className="h-9 w-9 shrink-0">
+                        <AvatarFallback className="bg-accent text-sm font-semibold text-accent-foreground">
+                            {user?.name ? getInitials(user.name) : 'U'}
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{user?.name || 'User'}</p>
+                        <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
                     </div>
+                    <Button variant="ghost" size="icon" aria-label="Log out" title="Log out" onClick={handleLogout} className="h-8 w-8 shrink-0 text-muted-foreground">
+                        <LogOut className="h-4 w-4" />
+                    </Button>
                 </div>
             </aside>
 
-            <div className="flex-1 flex flex-col min-h-screen lg:ml-64">
-                <header className="fixed top-0 right-0 left-0 lg:left-64 z-30 h-16 bg-card/80 dark:bg-[#03050a] backdrop-blur border-b border-border flex items-center px-4 lg:px-6">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="lg:hidden mr-2"
-                        onClick={() => setSidebarOpen(!sidebarOpen)}
-                    >
-                        {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                    </Button>
-
-                    {/* Mobile Brand Logo */}
-                    <div 
-                        className="flex items-center gap-2 lg:hidden cursor-pointer select-none" 
-                        onClick={() => navigate('/')}
-                    >
-                        <img
-                            src="/grey_logo.png"
-                            alt="BurnVision"
-                            className="h-7 w-auto object-contain block dark:hidden shrink-0"
-                        />
-                        <img
-                            src="/light_logo.png"
-                            alt="BurnVision"
-                            className="h-7 w-auto object-contain hidden dark:block shrink-0"
-                        />
-                        <span className="text-lg font-bold tracking-tight text-[#0a2540] dark:text-white font-heading">
-                            BurnVision
-                        </span>
+            <div className="flex min-w-0 flex-1 flex-col lg:ml-[15rem]">
+                <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-2 border-b bg-background px-4 lg:left-[15rem] lg:justify-end lg:px-7">
+                    <div className="flex items-center gap-2 lg:hidden">
+                        <Button variant="ghost" size="icon" aria-label="Open navigation" aria-expanded={sidebarOpen} aria-controls="workspace-navigation" onClick={() => setSidebarOpen(true)}>
+                            <Menu size={20} />
+                        </Button>
+                        <Brand />
                     </div>
-
-                    <div className="flex-1" />
-
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-1.5">
                         <ThemeToggle />
-                        <Button variant="ghost" size="icon" className="relative group hover:bg-primary hover:text-primary transition " onClick={() => navigate('/alerts')}>
-                            <Bell className="w-5 h-5 group-hover:text-white" />
+                        <Button variant="ghost" size="icon" aria-label="Alerts" title="Alerts" className="relative text-muted-foreground hover:text-foreground" onClick={() => navigate('/alerts')}>
+                            <Bell className="h-5 w-5" />
                             {unreadAlerts > 0 && (
-                                <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-[10px] rounded-full flex items-center justify-center">
+                                <span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-0.5 text-[10px] text-destructive-foreground">
                                     {unreadAlerts > 9 ? '9+' : unreadAlerts}
                                 </span>
                             )}
@@ -280,7 +281,7 @@ export default function Layout(): JSX.Element {
                     </div>
                 </header>
 
-                <main className="flex-1 p-4 lg:p-6 mt-16">
+                <main id="workspace-main" className="mx-auto mt-16 w-full max-w-[1440px] min-w-0 flex-1 p-4 pb-10 sm:p-6 lg:px-8 lg:py-7">
                     <Outlet />
                 </main>
             </div>

@@ -1,10 +1,13 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { RoomRealtimeProvider } from './contexts/RoomRealtimeContext'
 import { ToastProvider } from './components/ui/toast'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import LiveWorkout from './pages/LiveWorkout'
+import WorkoutRooms from './pages/WorkoutRooms'
+import WorkoutRoom from './pages/WorkoutRoom'
 import Profile from './pages/Profile'
 import Insights from './pages/Insights'
 import Alerts from './pages/Alerts'
@@ -20,10 +23,12 @@ import RealtimeInsights from './pages/RealtimeInsights'
 import ProtectedRoute from './components/ProtectedRoute'
 import { PageTitle } from './components/ui/PageTitle'
 import { LoadingBar } from './components/ui/LoadingBar'
+import { PagePreloader } from './components/PagePreloader'
 
 function App(): JSX.Element {
     return (
-        <ThemeProvider defaultTheme="dark">
+        <ThemeProvider defaultTheme="light">
+            <PagePreloader />
             <AuthProvider>
                 <ToastProvider>
                 <Router>
@@ -36,11 +41,15 @@ function App(): JSX.Element {
 
                         <Route element={
                             <ProtectedRoute>
-                                <Layout />
+                                <RoomRealtimeProvider>
+                                    <Layout />
+                                </RoomRealtimeProvider>
                             </ProtectedRoute>
                         }>
                             <Route path="/dashboard" element={<Dashboard />} />
                             <Route path="/workout" element={<LiveWorkout />} />
+                            <Route path="/rooms" element={<WorkoutRooms />} />
+                            <Route path="/rooms/:roomId" element={<WorkoutRoom />} />
                             <Route path="/profile" element={<Profile />} />
                             <Route path="/insights" element={<Insights />} />
                             <Route path="/alerts" element={<Alerts />} />

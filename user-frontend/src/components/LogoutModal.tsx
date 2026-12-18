@@ -32,7 +32,7 @@ export default function LogoutModal({ isOpen, onCancel, onConfirm }: LogoutModal
                         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
                         className="relative z-[1] w-full max-w-lg"
                     >
-                        <div className="mx-4 bg-card border border-border rounded-2xl shadow-2xl shadow-black/50 overflow-hidden">
+                        <div className="mx-4 bg-card border border-border rounded-lg shadow-2xl shadow-black/50 overflow-hidden">
                             {/* Header */}
                             <div className="relative p-8 pb-6">
                                 <button
@@ -43,7 +43,7 @@ export default function LogoutModal({ isOpen, onCancel, onConfirm }: LogoutModal
                                 </button>
 
                                 <div className="flex items-center gap-5">
-                                    <div className="w-14 h-14 rounded-xl bg-red-500/15 border border-red-500/20 flex items-center justify-center flex-shrink-0">
+                                    <div className="w-14 h-14 rounded-lg bg-red-500/15 border border-red-500/20 flex items-center justify-center flex-shrink-0">
                                         <LogOut className="w-7 h-7 text-red-400" />
                                     </div>
                                     <div>

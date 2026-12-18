@@ -1,0 +1,10 @@
+{
+    "id": "/",
+    "name": "BurnVision",
+    "short_name": "BurnVision",
+    "start_url": "/",
+    "display": "standalone",
+    "theme_color": "#F5F5F8",
+    "background_color": "#F5F5F8",
+    "icons": [{ "src": "/favicon.png", "type": "image/png" }]
+}

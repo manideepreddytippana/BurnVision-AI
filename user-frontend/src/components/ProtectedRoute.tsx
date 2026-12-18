@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { ReactNode } from 'react'
 
@@ -8,6 +8,7 @@ interface ProtectedRouteProps {
 
 export default function ProtectedRoute({ children }: ProtectedRouteProps): JSX.Element {
     const { isAuthenticated, loading } = useAuth()
+    const { pathname } = useLocation()
 
     if (loading) {
         return (
@@ -18,7 +19,8 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps): JSX.E
     }
 
     if (!isAuthenticated) {
-        return <Navigate to="/login" replace />
+        const roomPath = /^\/rooms\/\d+$/.test(pathname) ? pathname : undefined
+        return <Navigate to="/login" replace state={{ roomPath }} />
     }
 
     return <>{children}</>

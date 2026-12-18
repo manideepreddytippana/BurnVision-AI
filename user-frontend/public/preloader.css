@@ -1,0 +1,118 @@
+@font-face {
+    font-family: 'Barlow Condensed';
+    src: url('/fonts/BarlowCondensed-Bold.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+#bv-page-preloader {
+    display: none;
+}
+.bv-preloading {
+    overflow: hidden !important;
+}
+.bv-preloading #root {
+    pointer-events: none;
+}
+.bv-preloading #bv-page-preloader:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: block;
+    overflow: hidden;
+    color: #f6f5f0;
+    font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+.bv-intro-panel {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+}
+.bv-intro-panel-back {
+    z-index: 0;
+    background: #08161c;
+}
+.bv-intro-panel-front {
+    z-index: 1;
+    background: #08161c;
+}
+.bv-intro-content {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: clamp(22px, 3vw, 48px);
+}
+.bv-intro-bottom {
+    position: absolute;
+    inset: auto clamp(22px, 3vw, 48px) clamp(22px, 3vw, 48px);
+}
+.bv-intro-count {
+    display: block;
+    width: 3ch;
+    margin-bottom: 23px;
+    font:
+        700 clamp(140px, 24vw, 340px) / 0.8 'Barlow Condensed',
+        Impact,
+        'Arial Narrow',
+        sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+}
+.bv-intro-bar {
+    height: 2px;
+    overflow: hidden;
+    background: #f6f5f029;
+}
+.bv-intro-fill {
+    width: 100%;
+    height: 100%;
+    background: #f46b36;
+    transform: scaleX(0.01);
+    transform-origin: left center;
+}
+.bv-intro-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.bv-preloading [data-preloader-reveal] {
+    opacity: 0;
+    transform: translateY(28px);
+}
+#root:focus {
+    outline: none;
+}
+
+@media (max-width: 680px) {
+    .bv-intro-count {
+        font-size: clamp(140px, 36vw, 230px);
+        margin-bottom: 22px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bv-preloading {
+        overflow: auto !important;
+    }
+    .bv-preloading #root {
+        pointer-events: auto;
+    }
+    .bv-preloading #bv-page-preloader {
+        display: none !important;
+    }
+    .bv-preloading [data-preloader-reveal] {
+        opacity: 1;
+        transform: none;
+    }
+}
