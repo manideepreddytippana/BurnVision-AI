@@ -1,0 +1,16 @@
+.workout-camera-stage {
+    container-type: inline-size;
+}
+
+.workout-camera-overlay {
+    grid-template:
+        "metrics fullscreen" auto
+        "cue cue" auto
+        / minmax(0, 1fr) auto;
+}
+
+@container (min-width: 36rem) {
+    .workout-camera-overlay {
+        grid-template: "metrics cue fullscreen" auto / minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    }
+}
