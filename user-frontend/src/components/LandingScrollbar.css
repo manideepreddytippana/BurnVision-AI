@@ -1,0 +1,35 @@
+html.bv-custom-scroll { scrollbar-width: none; }
+html.bv-custom-scroll::-webkit-scrollbar { display: none; width: 0; }
+.bv-scrollbar {
+    --bv-scroll-thumb: #595b54;
+    --bv-scroll-track: #595b5438;
+    position: fixed;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 45;
+    width: 28px;
+    height: 174px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    border-radius: 6px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+}
+.bv-scrollbar[data-active='true'],
+.bv-scrollbar[data-dragging='true'],
+.bv-scrollbar:focus-within { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .bv-scrollbar:hover { opacity: 1; pointer-events: auto; } }
+.bv-scrollbar[hidden] { display: none; }
+.bv-scrollbar[data-surface='dark'] { --bv-scroll-thumb: #d1d8c8; --bv-scroll-track: #d1d8c838; }
+.bv-scrollbar[data-surface='orange'] { --bv-scroll-thumb: #34291f; --bv-scroll-track: #34291f44; }
+.bv-scrollbar-rail { width: 4px; height: 150px; border-radius: 4px; background: var(--bv-scroll-track); transition: background-color 180ms; }
+.bv-scrollbar-thumb { width: 4px; border-radius: 4px; background: var(--bv-scroll-thumb); transition: background-color 180ms; will-change: transform; }
+.bv-scrollbar:focus-visible { outline: 2px solid var(--bv-scroll-thumb); outline-offset: -3px; }
+@media (max-width: 680px) { .bv-scrollbar { right: 0; width: 20px; } .bv-scrollbar-rail, .bv-scrollbar-thumb { width: 3px; } }
+@media (prefers-reduced-motion: reduce) { .bv-scrollbar, .bv-scrollbar-rail, .bv-scrollbar-thumb { transition: none; } }

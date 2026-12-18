@@ -1,1269 +1,1066 @@
-import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+    Activity,
+    ArrowDown,
+    ArrowUpRight,
+    AudioLines,
+    Camera,
+    Check,
+    ChevronDown,
+    Flame,
+    Menu,
+    Play,
+    ScanLine,
+    Target,
+    Users,
+    X,
+} from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
+import { Brand } from '../components/Brand'
+import { LandingClickFlames } from '../components/LandingClickFlames'
+import { LandingScrollbar } from '../components/LandingScrollbar'
 import {
-    ArrowRight,
-    Play,
-    Utensils,
-    BarChart3,
-    Target,
-    Camera,
-    Flame,
-    Zap,
-    Shield,
-    Activity,
-    ChevronDown,
-    Menu,
-    X,
-    CheckCircle2,
-    Dumbbell,
-    Sparkles,
-    TrendingDown,
-    Plus,
-    Home,
-    Clock,
-    User,
-    Check
-} from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+    workoutPreviews as previews,
+    previewExercises as exercises,
+    type PreviewExercise,
+} from './landingWorkoutPreviews'
+import { WorkoutCarousel } from './WorkoutCarousel'
+import { WorkoutMotionPanel } from '../components/WorkoutMotionPanel'
+import './Landing.css'
+
+const navigation = [
+    { href: '#live-workout', label: 'The experience' },
+    { href: '#intelligence', label: 'Your insights' },
+    { href: '#rooms', label: 'Train together' },
+    { href: '#questions', label: 'FAQs' },
+]
+const progressMetrics = {
+    Reps: {
+        unit: 'reps',
+        values: [18, 26, 0, 32, 22, 36, 28],
+        total: '162',
+        description: 'reps across your week',
+    },
+    'Active time': {
+        unit: 'min',
+        values: [12, 16, 0, 24, 18, 27, 21],
+        total: '138',
+        description: 'active minutes this week',
+    },
+    Calories: {
+        unit: 'kcal est.',
+        values: [34, 49, 0, 45, 36, 54, 42],
+        total: '260',
+        description: 'estimated kcal this week',
+    },
+} as const
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const questions = [
+    {
+        question: 'What do I need to get started?',
+        answer: 'A device with a camera, a supported web browser, and enough room to move. Place your device on a stable surface, use good lighting, and keep your whole body in view. Create an account, choose an exercise, and follow the camera setup cues.',
+    },
+    {
+        question: 'How does camera tracking work?',
+        answer: 'BurnVision detects body landmarks in your browser and follows the movement of your joints. It uses the selected exercise and range of motion to count completed reps, time supported holds, and provide form cues. Camera angle, lighting, and visibility all affect tracking.',
+    },
+    {
+        question: 'Which exercises can I track?',
+        answer: 'Track squats, pushups, lunges, jumping jacks, high knees, burpees, plank, sit-ups, leg raises, and bicycle crunches. Selected exercises include variations such as knee pushups, step jacks, and reduced-range squats. Planks are tracked by hold time.',
+    },
+    {
+        question: 'Are the calorie numbers exact?',
+        answer: 'They are estimates. Live workouts estimate energy expenditure from your profile and activity. The prediction studios use biometric and session inputs to estimate calories, and the insights page explains contributing factors. Results vary with your inputs and are not a direct measurement of energy expenditure.',
+    },
+    {
+        question: 'Can I work out with my friends?',
+        answer: 'Yes. Workout rooms support two to six people. Pick an exercise challenge, invite others with the room code, and follow the shared timer and leaderboard. Room video lets participants see each other, with camera and microphone controls available during the session.',
+    },
+    {
+        question: 'When is my camera used?',
+        answer: 'Camera access is requested when you start a camera-based workout. Solo pose detection runs in your browser. In a workout room, enabled video and pose overlays are shared with the other participants. You can control your camera and microphone in the room.',
+    },
+]
+
+/** Illustrative landmarks matched to the editorial photos, not live tracking. */
+function PoseOverlay({
+    exercise = 'Squats',
+    className = '',
+}: {
+    exercise?: PreviewExercise
+    className?: string
+}) {
+    const { points, connections, width, height } = previews[exercise]
+    return (
+        <svg
+            className={`bv-pose ${className}`}
+            viewBox={`0 0 ${width} ${height}`}
+            preserveAspectRatio="xMidYMid slice"
+            fill="none"
+            aria-hidden="true"
+        >
+            {connections.map(([a, b]) => (
+                <line
+                    key={`${a}-${b}`}
+                    x1={points[a][0]}
+                    y1={points[a][1]}
+                    x2={points[b][0]}
+                    y2={points[b][1]}
+                />
+            ))}
+            {points.map(([cx, cy], i) => (
+                <circle key={i} cx={cx} cy={cy} r={width / 220} />
+            ))}
+        </svg>
+    )
+}
 
 export default function Landing(): JSX.Element {
-    const navigate = useNavigate()
     const { user } = useAuth()
-    const [scrolled, setScrolled] = useState(false)
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-    const [isDemoOpen, setIsDemoOpen] = useState(false)
-    const [isVideoPlaying, setIsVideoPlaying] = useState(false)
-    const [videoDuration, setVideoDuration] = useState<string>('2:34 min')
+    const [menuOpen, setMenuOpen] = useState(false)
+    const [metric, setMetric] = useState<keyof typeof progressMetrics>('Reps')
+    const [demoOpen, setDemoOpen] = useState(false)
+    const [videoError, setVideoError] = useState(false)
+    const landingRef = useRef<HTMLDivElement>(null)
+    const dialogRef = useRef<HTMLDialogElement>(null)
     const videoRef = useRef<HTMLVideoElement>(null)
-    const modalVideoRef = useRef<HTMLVideoElement>(null)
-    const [progressMetric, setProgressMetric] = useState<'calories' | 'reps' | 'form' | 'minutes'>('calories')
-    const [activeFaq, setActiveFaq] = useState<number | null>(null)
+    const startPath = user ? '/workout' : '/register'
+    const destination = (path: string) => (user ? path : '/register')
+    const progress = progressMetrics[metric]
+    const max = Math.max(...progress.values)
 
     useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 20)
+        const root = landingRef.current
+        if (
+            !root ||
+            !('IntersectionObserver' in window) ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+            return
+        root.classList.add('bv-motion')
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('bv-visible')
+                        observer.unobserve(entry.target)
+                    }
+                })
+            },
+            { threshold: 0.08 }
+        )
+        root.querySelectorAll('[data-reveal]').forEach((element) =>
+            observer.observe(element)
+        )
+        return () => {
+            observer.disconnect()
+            root.classList.remove('bv-motion')
         }
-        window.addEventListener('scroll', handleScroll, { passive: true })
-        return () => window.removeEventListener('scroll', handleScroll)
     }, [])
 
     useEffect(() => {
-        if (mobileMenuOpen || isDemoOpen) {
-            document.body.style.overflow = 'hidden'
-        } else {
-            document.body.style.overflow = 'auto'
-        }
+        if (!demoOpen) return
+        const previousOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
         return () => {
-            document.body.style.overflow = 'auto'
+            document.body.style.overflow = previousOverflow
         }
-    }, [mobileMenuOpen, isDemoOpen])
+    }, [demoOpen])
 
-    // Dynamic Chart Data based on selected tab (Reflecting BurnVision Kinematic & Workout Data)
-    const chartData = {
-        calories: {
-            goal: 500,
-            bars: [
-                { day: 'Mon', val: 380, height: '72%' },
-                { day: 'Tue', val: 450, height: '85%' },
-                { day: 'Wed', val: 320, height: '62%' },
-                { day: 'Thu', val: 520, height: '95%' },
-                { day: 'Fri', val: 410, height: '78%' },
-                { day: 'Sat', val: 610, height: '100%' },
-                { day: 'Sun', val: 480, height: '88%' },
-            ],
-            unit: 'kcal',
-            label: 'Daily Calories Burned',
-        },
-        reps: {
-            goal: 150,
-            bars: [
-                { day: 'Mon', val: 110, height: '70%' },
-                { day: 'Tue', val: 145, height: '88%' },
-                { day: 'Wed', val: 95, height: '60%' },
-                { day: 'Thu', val: 160, height: '96%' },
-                { day: 'Fri', val: 125, height: '78%' },
-                { day: 'Sat', val: 175, height: '100%' },
-                { day: 'Sun', val: 130, height: '82%' },
-            ],
-            unit: 'reps',
-            label: 'Exercise Repetitions',
-        },
-        form: {
-            goal: 95,
-            bars: [
-                { day: 'Mon', val: 88, height: '82%' },
-                { day: 'Tue', val: 92, height: '88%' },
-                { day: 'Wed', val: 90, height: '85%' },
-                { day: 'Thu', val: 95, height: '95%' },
-                { day: 'Fri', val: 91, height: '86%' },
-                { day: 'Sat', val: 96, height: '98%' },
-                { day: 'Sun', val: 94, height: '92%' },
-            ],
-            unit: '%',
-            label: 'Avg Form Quality Score',
-        },
-        minutes: {
-            goal: 40,
-            bars: [
-                { day: 'Mon', val: 25, height: '65%' },
-                { day: 'Tue', val: 32, height: '80%' },
-                { day: 'Wed', val: 20, height: '52%' },
-                { day: 'Thu', val: 38, height: '92%' },
-                { day: 'Fri', val: 30, height: '76%' },
-                { day: 'Sat', val: 45, height: '100%' },
-                { day: 'Sun', val: 34, height: '85%' },
-            ],
-            unit: 'min',
-            label: 'Active Workout Minutes',
-        },
+    useEffect(() => {
+        if (!menuOpen) return
+        const onEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setMenuOpen(false)
+        }
+        window.addEventListener('keydown', onEscape)
+        return () => window.removeEventListener('keydown', onEscape)
+    }, [menuOpen])
+
+    const openDemo = () => {
+        dialogRef.current?.showModal()
+        setDemoOpen(true)
+        setVideoError(false)
+        videoRef.current?.play().catch(() => {
+            /* Native controls remain available if autoplay is blocked. */
+        })
     }
-
-    const currentChart = chartData[progressMetric]
+    const closeDemo = () => dialogRef.current?.close()
 
     return (
-        <div className="min-h-screen bg-[#F7F5EF] dark:bg-[#141614] text-[#171917] dark:text-[#F4F2EA] transition-colors duration-300 font-sans selection:bg-[#DCE7DD] selection:text-[#16563F]">
-
-            {/* ========================================================
-                SECTION 01: MINIMAL EDITORIAL HEADER
-            ======================================================== */}
-            <header className={`sticky top-0 z-40 w-full transition-all duration-300 ${
-                scrolled
-                    ? 'bg-[#F7F5EF]/95 dark:bg-[#141614]/95 backdrop-blur-md border-b border-[#D9D8D0]/80 dark:border-[#343933]/80 shadow-[0_4px_20px_rgba(23,25,23,0.03)]'
-                    : 'bg-transparent border-b border-transparent'
-            }`}>
-                <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 h-20 flex items-center justify-between">
-                    
-                    {/* Brand in High-Contrast Editorial Serif */}
-                    <div 
-                        onClick={() => navigate('/')}
-                        className="cursor-pointer select-none group flex items-center gap-2.5"
+        <div className="landing" ref={landingRef} id="home">
+            <LandingClickFlames rootRef={landingRef} />
+            <LandingScrollbar rootRef={landingRef} />
+            <a className="bv-skip-link" href="#main-content">
+                Skip to content
+            </a>
+            <header className="bv-header">
+                <div className="bv-container bv-nav" data-preloader-reveal>
+                    <Brand className="bv-brand" />
+                    <nav
+                        className="bv-desktop-nav"
+                        aria-label="Main navigation"
                     >
-                        <img
-                            src="/grey_logo.png"
-                            alt="BurnVision"
-                            className="h-8 sm:h-9 w-auto object-contain block dark:hidden shrink-0 transition-transform duration-200 group-hover:scale-105"
-                        />
-                        <img
-                            src="/light_logo.png"
-                            alt="BurnVision"
-                            className="h-8 sm:h-9 w-auto object-contain hidden dark:block shrink-0 transition-transform duration-200 group-hover:scale-105"
-                        />
-                        <span className="font-serif text-[26px] sm:text-[30px] tracking-tight text-[#171917] dark:text-[#F4F2EA] font-normal group-hover:text-[#16563F] dark:group-hover:text-[#75A88A] transition-colors">
-                            BurnVision
-                        </span>
-                    </div>
-
-                    {/* Centered Desktop Navigation */}
-                    <nav className="hidden md:flex items-center gap-8 lg:gap-10">
-                        <a 
-                            href="#home"
-                            className="text-sm font-medium text-[#171917] dark:text-[#F4F2EA] relative py-1 border-b-[1.5px] border-[#171917] dark:border-[#F4F2EA] transition-colors"
-                        >
-                            Home
-                        </a>
-                        <a 
-                            href="#features"
-                            className="text-sm font-medium text-[#565A55] dark:text-[#C6C9C2] hover:text-[#171917] dark:hover:text-[#F4F2EA] transition-colors"
-                        >
-                            Features
-                        </a>
-                        <a 
-                            href="#how-it-works"
-                            className="text-sm font-medium text-[#565A55] dark:text-[#C6C9C2] hover:text-[#171917] dark:hover:text-[#F4F2EA] transition-colors"
-                        >
-                            How it Works
-                        </a>
-                        <a 
-                            href="#motion-ai"
-                            className="text-sm font-medium text-[#565A55] dark:text-[#C6C9C2] hover:text-[#171917] dark:hover:text-[#F4F2EA] transition-colors"
-                        >
-                            Motion AI
-                        </a>
-                        <a 
-                            href="#demo"
-                            className="text-sm font-medium text-[#565A55] dark:text-[#C6C9C2] hover:text-[#171917] dark:hover:text-[#F4F2EA] transition-colors"
-                        >
-                            Demo
-                        </a>
+                        {navigation.map((link) => (
+                            <a key={link.href} href={link.href}>
+                                {link.label}
+                            </a>
+                        ))}
                     </nav>
-
-                    {/* Right Action Buttons */}
-                    <div className="flex items-center gap-3 sm:gap-4">
-                        <ThemeToggle />
-
-                        {user ? (
-                            <button
-                                onClick={() => navigate('/dashboard')}
-                                className="bg-[#16563F] hover:bg-[#0F4633] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-all shadow-sm hover:translate-y-[-1px] flex items-center gap-1.5"
-                            >
-                                <span>Dashboard</span>
-                                <ArrowRight className="w-4 h-4" />
-                            </button>
-                        ) : (
-                            <>
-                                <button
-                                    onClick={() => navigate('/login')}
-                                    className="hidden sm:inline-block text-sm font-medium text-[#171917] dark:text-[#F4F2EA] hover:text-[#16563F] dark:hover:text-[#75A88A] px-2 py-1 transition-colors"
-                                >
-                                    Sign in
-                                </button>
-                                <button
-                                    onClick={() => navigate('/register')}
-                                    className="bg-[#16563F] hover:bg-[#0F4633] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-all shadow-sm hover:translate-y-[-1px] flex items-center gap-1.5"
-                                >
-                                    <span>Get Started</span>
-                                    <ArrowRight className="w-4 h-4" />
-                                </button>
-                            </>
-                        )}
-
-                        {/* Mobile Menu Button */}
-                        <button
-                            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="md:hidden w-9 h-9 rounded-lg border border-[#D9D8D0] dark:border-[#343933] flex items-center justify-center text-[#171917] dark:text-[#F4F2EA]"
-                            aria-label="Toggle mobile menu"
+                    <div className="bv-nav-actions">
+                        <ThemeToggle className="bv-theme-toggle" />
+                        <Link
+                            className="bv-sign-in"
+                            to={user ? '/dashboard' : '/login'}
                         >
-                            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                            {user ? 'Dashboard' : 'Sign in'}
+                        </Link>
+                        <Link
+                            className="bv-button bv-button-small"
+                            to={startPath}
+                        >
+                            {user ? 'Train now' : 'Get started'}
+                            <ArrowUpRight size={15} aria-hidden="true" />
+                        </Link>
+                        <button
+                            className="bv-menu-toggle"
+                            aria-label={
+                                menuOpen
+                                    ? 'Close navigation'
+                                    : 'Open navigation'
+                            }
+                            aria-expanded={menuOpen}
+                            aria-controls="bv-mobile-nav"
+                            onClick={() => setMenuOpen(!menuOpen)}
+                        >
+                            {menuOpen ? <X size={22} /> : <Menu size={22} />}
                         </button>
                     </div>
-
                 </div>
+                {menuOpen && (
+                    <nav
+                        id="bv-mobile-nav"
+                        className="bv-mobile-nav bv-container"
+                        aria-label="Mobile navigation"
+                    >
+                        {navigation.map((link) => (
+                            <a
+                                key={link.href}
+                                href={link.href}
+                                onClick={() => setMenuOpen(false)}
+                            >
+                                {link.label}
+                                <ArrowUpRight size={17} aria-hidden="true" />
+                            </a>
+                        ))}
+                        <Link
+                            to={user ? '/dashboard' : '/login'}
+                            onClick={() => setMenuOpen(false)}
+                        >
+                            {user ? 'Dashboard' : 'Sign in'}
+                            <ArrowUpRight size={17} aria-hidden="true" />
+                        </Link>
+                    </nav>
+                )}
             </header>
 
-            {/* Mobile Drawer Menu */}
-            <AnimatePresence>
-                {mobileMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="md:hidden fixed inset-x-0 top-20 z-30 bg-[#FBFAF6] dark:bg-[#1B1E1A] border-b border-[#D9D8D0] dark:border-[#343933] p-6 shadow-xl"
-                    >
-                        <nav className="flex flex-col gap-4 text-center">
-                            <a
-                                href="#home"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="font-serif text-xl text-[#171917] dark:text-[#F4F2EA] py-1"
-                            >
-                                Home
-                            </a>
-                            <a
-                                href="#features"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="font-serif text-xl text-[#171917] dark:text-[#F4F2EA] py-1"
-                            >
-                                Features
-                            </a>
-                            <a
-                                href="#how-it-works"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="font-serif text-xl text-[#171917] dark:text-[#F4F2EA] py-1"
-                            >
-                                How it Works
-                            </a>
-                            <a
-                                href="#motion-ai"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="font-serif text-xl text-[#171917] dark:text-[#F4F2EA] py-1"
-                            >
-                                Motion AI
-                            </a>
-                            <a
-                                href="#demo"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="font-serif text-xl text-[#171917] dark:text-[#F4F2EA] py-1"
-                            >
-                                Demo
-                            </a>
-                            <div className="pt-4 border-t border-[#D9D8D0] dark:border-[#343933] flex flex-col gap-3">
-                                {!user ? (
-                                    <>
-                                        <button
-                                            onClick={() => {
-                                                setMobileMenuOpen(false)
-                                                navigate('/login')
-                                            }}
-                                            className="w-full py-2.5 rounded-lg border border-[#D9D8D0] text-sm font-medium"
-                                        >
-                                            Sign in
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setMobileMenuOpen(false)
-                                                navigate('/register')
-                                            }}
-                                            className="w-full py-3 rounded-lg bg-[#16563F] text-white text-sm font-medium flex items-center justify-center gap-2"
-                                        >
-                                            Get Started <ArrowRight className="w-4 h-4" />
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button
-                                        onClick={() => {
-                                            setMobileMenuOpen(false)
-                                            navigate('/dashboard')
-                                        }}
-                                        className="w-full py-3 rounded-lg bg-[#16563F] text-white text-sm font-medium"
-                                    >
-                                        Go to Dashboard
-                                    </button>
-                                )}
-                            </div>
-                        </nav>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* ========================================================
-                SECTION 02: HERO SECTION (EXACT REFERENCE 2-COLUMN SPLIT)
-            ======================================================== */}
-            <section id="home" className="relative pt-6 sm:pt-10 lg:pt-12 pb-16 lg:pb-24 overflow-hidden">
-                <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16">
-                    <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 xl:gap-14 items-center">
-
-                        {/* LEFT COLUMN: Editorial Typography & Actions */}
-                        <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center">
-
-                            {/* Eyebrow with leading rule */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 12 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.5 }}
-                                className="flex items-center gap-3 mb-6 sm:mb-8"
-                            >
-                                <span className="w-6 h-[1.5px] bg-[#777B74]" />
-                                <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-[#777B74]">
-                                    YOUR HEALTH, SIMPLIFIED
-                                </span>
-                            </motion.div>
-
-                            {/* Large High-Contrast Display Serif Headline */}
-                            <motion.h1
-                                initial={{ opacity: 0, y: 18 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.6, delay: 0.1 }}
-                                className="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-[76px] xl:text-[84px] leading-[0.98] tracking-tight text-[#171917] dark:text-[#F4F2EA] mb-6 sm:mb-7 font-normal"
-                            >
-                                Track your<br />
-                                workouts.<br />
-                                <span className="text-[#16563F] dark:text-[#75A88A]">
-                                    Precision calorie burn.
-                                </span>
-                            </motion.h1>
-
-                            {/* Muted Supporting Copy */}
-                            <motion.p
-                                initial={{ opacity: 0, y: 16 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.6, delay: 0.2 }}
-                                className="text-base sm:text-lg lg:text-[19px] text-[#565A55] dark:text-[#C6C9C2] leading-relaxed max-w-[540px] mb-8 sm:mb-10 font-normal"
-                            >
-                                Track reps via on-device computer vision, compute accurate calorie burn with machine learning, and get real-time form correction — without wearables.
-                            </motion.p>
-
-                            {/* Primary & Secondary Action CTAs */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 16 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.6, delay: 0.3 }}
-                                className="flex flex-wrap items-center gap-4 sm:gap-6 mb-12 sm:mb-14"
-                            >
-                                <button
-                                    onClick={() => navigate(user ? '/dashboard' : '/register')}
-                                    className="bg-[#16563F] hover:bg-[#0F4633] text-white font-medium text-[15px] px-7 py-3.5 rounded-lg shadow-sm hover:translate-y-[-1px] transition-all inline-flex items-center gap-2 group"
-                                >
-                                    <span>Get Started</span>
-                                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                                </button>
-
-                                <button
-                                    onClick={() => {
-                                        const demoEl = document.getElementById('demo')
-                                        if (demoEl) {
-                                            demoEl.scrollIntoView({ behavior: 'smooth' })
-                                            setTimeout(() => {
-                                                if (videoRef.current) {
-                                                    videoRef.current.play()
-                                                    setIsVideoPlaying(true)
-                                                }
-                                            }, 400)
-                                        } else {
-                                            setIsDemoOpen(true)
-                                        }
-                                    }}
-                                    className="inline-flex items-center gap-3 text-[15px] font-medium text-[#171917] dark:text-[#F4F2EA] hover:text-[#16563F] dark:hover:text-[#75A88A] transition-colors py-2 px-2 group"
-                                >
-                                    <span className="w-9 h-9 rounded-full border border-[#D9D8D0] dark:border-[#343933] flex items-center justify-center group-hover:border-[#16563F] group-hover:bg-[#EEF3EC] dark:group-hover:bg-[#242823] transition-all">
-                                        <Play className="w-3.5 h-3.5 fill-[#171917] dark:fill-[#F4F2EA] text-[#171917] dark:text-[#F4F2EA] ml-0.5" />
-                                    </span>
-                                    <span>Watch Demo</span>
-                                </button>
-                            </motion.div>
-
-                            {/* Trust Metrics with Thin Vertical Separators */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 16 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.6, delay: 0.4 }}
-                                className="flex items-center divide-x divide-[#D9D8D0] dark:divide-[#343933] pt-4"
-                            >
-                                <div className="pr-6 sm:pr-8">
-                                    <div className="font-serif text-3xl sm:text-4xl text-[#171917] dark:text-[#F4F2EA] font-normal">
-                                        50K+
-                                    </div>
-                                    <div className="text-xs text-[#777B74] mt-1 font-medium">
-                                        Active Users
-                                    </div>
-                                </div>
-                                <div className="px-6 sm:px-8">
-                                    <div className="font-serif text-3xl sm:text-4xl text-[#171917] dark:text-[#F4F2EA] font-normal">
-                                        4.8 ★
-                                    </div>
-                                    <div className="text-xs text-[#777B74] mt-1 font-medium">
-                                        App Rating
-                                    </div>
-                                </div>
-                                <div className="pl-6 sm:pl-8">
-                                    <div className="font-serif text-3xl sm:text-4xl text-[#171917] dark:text-[#F4F2EA] font-normal">
-                                        95%
-                                    </div>
-                                    <div className="text-xs text-[#777B74] mt-1 font-medium">
-                                        Meet Their Goals
-                                    </div>
-                                </div>
-                            </motion.div>
-
-                        </div>
-
-                        {/* RIGHT COLUMN: Layered Editorial Product Visual (Exact reference match) */}
-                        <div className="lg:col-span-6 xl:col-span-6 relative flex justify-center lg:justify-end items-center">
-                            
-                            {/* Editorial Fitness Environment Backdrop */}
-                            <div className="relative w-full max-w-[620px] aspect-[4/3] sm:aspect-[16/11] flex items-center justify-center">
-
-                                {/* Soft Background Fitness Vignette */}
-                                <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none opacity-90">
-                                    <img 
-                                        src="/hero_mockup_reference.jpg" 
-                                        alt="Editorial fitness training environment"
-                                        className="w-full h-full object-cover object-center filter saturate-[0.95] contrast-[1.02]"
-                                        onError={(e) => {
-                                            // Fallback to warm gradient backdrop if local crop not yet loaded
-                                            e.currentTarget.style.display = 'none';
-                                        }}
+            <main id="main-content">
+                <section data-scrollbar-surface="dark" className="bv-hero" aria-labelledby="hero-title">
+                    <img
+                        className="bv-hero-image"
+                        src="/editorial/workout-studio.webp"
+                        alt="Athlete performing a bodyweight squat in a training studio"
+                        width="1536"
+                        height="1024"
+                        fetchPriority="high"
+                    />
+                    <PoseOverlay className="bv-hero-pose" />
+                    <div className="bv-container bv-hero-content">
+                        <p className="bv-eyebrow" data-preloader-reveal>
+                            <span className="bv-status-dot" /> A clearer view of
+                            your training
+                        </p>
+                        <h1 id="hero-title" data-preloader-reveal>
+                            Put your
+                            <br />
+                            effort
+                            <br />
+                            <span>in focus.</span>
+                        </h1>
+                        <p className="bv-hero-description" data-preloader-reveal>
+                            Your movement. Your feedback. Your next step.
+                            <br className="bv-desktop-break" /> Camera-powered
+                            workouts that help you see
+                            <br className="bv-desktop-break" /> what every rep
+                            adds up to.
+                        </p>
+                        <div className="bv-hero-actions" data-preloader-reveal>
+                            <Link className="bv-button" to={startPath}>
+                                Start your workout
+                                <ArrowUpRight size={19} aria-hidden="true" />
+                            </Link>
+                            <button className="bv-play-link" onClick={openDemo}>
+                                <span>
+                                    <Play
+                                        size={13}
+                                        fill="currentColor"
+                                        aria-hidden="true"
                                     />
-                                    <div className="absolute inset-0 bg-gradient-to-tr from-[#F7F5EF]/80 via-transparent to-[#F7F5EF]/30 dark:from-[#141614]/80 dark:to-transparent" />
-                                </div>
-
-                                {/* Interactive Phone Mockup (Center Foreground) */}
-                                <motion.div 
-                                    initial={{ opacity: 0, y: 25 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ duration: 0.7, delay: 0.2 }}
-                                    className="relative z-10 w-[240px] sm:w-[275px] md:w-[290px] rounded-[38px] p-2.5 sm:p-3 bg-[#111311] shadow-[0_24px_60px_rgba(23,25,23,0.18)] border border-[#2B2F2A] shrink-0"
-                                >
-                                    <div className="rounded-[30px] bg-white dark:bg-[#1A1D1A] overflow-hidden p-3.5 pt-2.5 text-[#171917] dark:text-[#F4F2EA]">
-                                        
-                                        {/* Phone Status Bar */}
-                                        <div className="flex items-center justify-between text-[11px] font-semibold text-[#171917] dark:text-[#F4F2EA] mb-2 px-1">
-                                            <span>9:41</span>
-                                            {/* Dynamic Island pill */}
-                                            <div className="w-16 h-3 bg-black rounded-full" />
-                                            {/* Avatar */}
-                                            <div className="w-5 h-5 rounded-full overflow-hidden border border-[#D9D8D0]">
-                                                <img 
-                                                    src="/favicon.png" 
-                                                    alt="Mani" 
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* User Greeting */}
-                                        <div className="mb-3 px-1">
-                                            <h4 className="text-xs sm:text-sm font-semibold text-[#171917] dark:text-[#F4F2EA]">
-                                                Good morning, Mani 👋
-                                            </h4>
-                                            <p className="text-[10px] text-[#777B74]">
-                                                Let's stay consistent today.
-                                            </p>
-                                        </div>
-
-                                        {/* Circular Workout Calorie Burn Card */}
-                                        <div className="flex flex-col items-center justify-center my-2 p-3 rounded-2xl bg-[#FBFAF6] dark:bg-[#141614] border border-[#E7E5DE] dark:border-[#2C302B]">
-                                            <div className="relative w-28 h-28 flex items-center justify-center">
-                                                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                                                    <circle
-                                                        cx="50"
-                                                        cy="50"
-                                                        r="40"
-                                                        stroke="#DCE7DD"
-                                                        strokeWidth="8"
-                                                        fill="transparent"
-                                                    />
-                                                    <circle
-                                                        cx="50"
-                                                        cy="50"
-                                                        r="40"
-                                                        stroke="#16563F"
-                                                        strokeWidth="8"
-                                                        strokeDasharray="251.2"
-                                                        strokeDashoffset="62"
-                                                        strokeLinecap="round"
-                                                        fill="transparent"
-                                                    />
-                                                </svg>
-                                                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                                    <span className="font-serif text-xl sm:text-2xl font-medium text-[#171917] dark:text-[#F4F2EA] leading-none">
-                                                        450
-                                                    </span>
-                                                    <span className="text-[9px] text-[#777B74] mt-0.5">
-                                                        kcal burned today
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {/* Workout Session Stat Pills */}
-                                            <div className="grid grid-cols-3 gap-2 w-full text-center mt-2.5 pt-2 border-t border-[#E7E5DE] dark:border-[#2C302B]">
-                                                <div>
-                                                    <div className="text-[11px] font-semibold text-[#16563F] dark:text-[#75A88A]">94%</div>
-                                                    <div className="text-[9px] text-[#777B74]">Form Score</div>
-                                                </div>
-                                                <div>
-                                                    <div className="text-[11px] font-semibold text-[#171917] dark:text-[#F4F2EA]">135</div>
-                                                    <div className="text-[9px] text-[#777B74]">Total Reps</div>
-                                                </div>
-                                                <div>
-                                                    <div className="text-[11px] font-semibold text-[#171917] dark:text-[#F4F2EA]">28m</div>
-                                                    <div className="text-[9px] text-[#777B74]">Active Time</div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Completed Exercises List */}
-                                        <div className="mt-2.5 px-1">
-                                            <div className="flex items-center justify-between mb-2">
-                                                <span className="text-[11px] font-semibold text-[#171917] dark:text-[#F4F2EA]">Today's Exercises</span>
-                                                <span 
-                                                    onClick={() => navigate('/workout')}
-                                                    className="text-[9px] text-[#16563F] dark:text-[#75A88A] font-medium cursor-pointer hover:underline"
-                                                >
-                                                    Start live →
-                                                </span>
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                {/* Exercise 1 */}
-                                                <div className="flex items-center justify-between p-1.5 rounded-lg bg-[#FBFAF6] dark:bg-[#141614] border border-[#E7E5DE] dark:border-[#2C302B]">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-6 h-6 rounded-md bg-[#EEF3EC] dark:bg-[#242823] flex items-center justify-center text-xs">
-                                                            🏋️
-                                                        </div>
-                                                        <div>
-                                                            <div className="text-[10px] font-medium text-[#171917] dark:text-[#F4F2EA] leading-tight">Bodyweight Squats</div>
-                                                            <div className="text-[8px] text-[#777B74]">25 reps • 42 kcal</div>
-                                                        </div>
-                                                    </div>
-                                                    <span className="text-[8px] font-semibold px-1.5 py-0.5 rounded bg-[#DCE7DD] dark:bg-[#2A342B] text-[#16563F] dark:text-[#75A88A]">
-                                                        96% Form
-                                                    </span>
-                                                </div>
-
-                                                {/* Exercise 2 */}
-                                                <div className="flex items-center justify-between p-1.5 rounded-lg bg-[#FBFAF6] dark:bg-[#141614] border border-[#E7E5DE] dark:border-[#2C302B]">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-6 h-6 rounded-md bg-[#EEF3EC] dark:bg-[#242823] flex items-center justify-center text-xs">
-                                                            💪
-                                                        </div>
-                                                        <div>
-                                                            <div className="text-[10px] font-medium text-[#171917] dark:text-[#F4F2EA] leading-tight">Standard Pushups</div>
-                                                            <div className="text-[8px] text-[#777B74]">30 reps • 35 kcal</div>
-                                                        </div>
-                                                    </div>
-                                                    <span className="text-[8px] font-semibold px-1.5 py-0.5 rounded bg-[#DCE7DD] dark:bg-[#2A342B] text-[#16563F] dark:text-[#75A88A]">
-                                                        94% Form
-                                                    </span>
-                                                </div>
-
-                                                {/* Exercise 3 */}
-                                                <div className="flex items-center justify-between p-1.5 rounded-lg bg-[#FBFAF6] dark:bg-[#141614] border border-[#E7E5DE] dark:border-[#2C302B]">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-6 h-6 rounded-md bg-[#EEF3EC] dark:bg-[#242823] flex items-center justify-center text-xs">
-                                                            ⚡
-                                                        </div>
-                                                        <div>
-                                                            <div className="text-[10px] font-medium text-[#171917] dark:text-[#F4F2EA] leading-tight">Jumping Jacks</div>
-                                                            <div className="text-[8px] text-[#777B74]">45 reps • 52 kcal</div>
-                                                        </div>
-                                                    </div>
-                                                    <span className="text-[8px] font-semibold px-1.5 py-0.5 rounded bg-[#DCE7DD] dark:bg-[#2A342B] text-[#16563F] dark:text-[#75A88A]">
-                                                        98% Form
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Phone Bottom Nav */}
-                                        <div className="flex items-center justify-around pt-3 mt-2 border-t border-[#E7E5DE] dark:border-[#2C302B] text-[#777B74]">
-                                            <div className="flex flex-col items-center text-[#16563F] dark:text-[#75A88A]">
-                                                <Home className="w-3.5 h-3.5" />
-                                                <span className="text-[8px] mt-0.5 font-medium">Home</span>
-                                            </div>
-                                            <div 
-                                                onClick={() => navigate('/workout')}
-                                                className="flex flex-col items-center cursor-pointer hover:text-[#171917] dark:hover:text-[#F4F2EA]"
-                                            >
-                                                <Camera className="w-3.5 h-3.5" />
-                                                <span className="text-[8px] mt-0.5">Workout</span>
-                                            </div>
-                                            <div 
-                                                onClick={() => navigate('/stats')}
-                                                className="flex flex-col items-center cursor-pointer hover:text-[#171917] dark:hover:text-[#F4F2EA]"
-                                            >
-                                                <BarChart3 className="w-3.5 h-3.5" />
-                                                <span className="text-[8px] mt-0.5">Stats</span>
-                                            </div>
-                                            <div 
-                                                onClick={() => navigate('/profile')}
-                                                className="flex flex-col items-center cursor-pointer hover:text-[#171917] dark:hover:text-[#F4F2EA]"
-                                            >
-                                                <User className="w-3.5 h-3.5" />
-                                                <span className="text-[8px] mt-0.5">Profile</span>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                </motion.div>
-
-                                {/* Floating "Your Progress" Analytics Card (Overlapping to the Right) */}
-                                <motion.div
-                                    initial={{ opacity: 0, x: 20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ duration: 0.7, delay: 0.35 }}
-                                    className="hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 md:translate-x-8 z-20 w-[270px] md:w-[310px] rounded-2xl bg-[#FBFAF6] dark:bg-[#1B1E1A] p-4 sm:p-5 border border-[#D9D8D0] dark:border-[#343933] shadow-[0_20px_50px_rgba(23,25,23,0.10)]"
-                                >
-                                    <div className="flex items-center justify-between mb-3">
-                                        <h4 className="font-serif text-base font-medium text-[#171917] dark:text-[#F4F2EA]">
-                                            Your Progress
-                                        </h4>
-                                        <div className="flex items-center gap-1 text-[11px] text-[#777B74] cursor-pointer">
-                                            <span>This Week</span>
-                                            <ChevronDown className="w-3 h-3" />
-                                        </div>
-                                    </div>
-
-                                    {/* Metric Switcher Tabs */}
-                                    <div className="flex items-center gap-1.5 p-1 rounded-lg bg-[#EFEEE7] dark:bg-[#242823] mb-4">
-                                        {(['calories', 'reps', 'form', 'minutes'] as const).map((tab) => (
-                                            <button
-                                                key={tab}
-                                                onClick={() => setProgressMetric(tab)}
-                                                className={`flex-1 py-1 text-[10px] sm:text-[11px] rounded-md font-medium capitalize transition-all ${
-                                                    progressMetric === tab
-                                                        ? 'bg-white dark:bg-[#141614] text-[#16563F] dark:text-[#75A88A] shadow-xs'
-                                                        : 'text-[#777B74] hover:text-[#171917] dark:hover:text-[#F4F2EA]'
-                                                }`}
-                                            >
-                                                {tab === 'minutes' ? 'Active' : tab}
-                                            </button>
-                                        ))}
-                                    </div>
-
-                                    {/* Bar Chart with Dashed Goal Line */}
-                                    <div className="relative h-28 w-full flex items-end justify-between px-1 mb-4 pt-4 border-b border-[#E7E5DE] dark:border-[#2C302B]">
-                                        {/* Goal line */}
-                                        <div className="absolute top-4 left-0 right-0 border-b border-dashed border-[#777B74]/50 flex items-center justify-end">
-                                            <span className="text-[9px] text-[#777B74] bg-[#FBFAF6] dark:bg-[#1B1E1A] pl-1">
-                                                Goal
-                                            </span>
-                                        </div>
-
-                                        {currentChart.bars.map((item, idx) => (
-                                            <div key={idx} className="flex flex-col items-center gap-1.5 flex-1 group">
-                                                <div className="w-full flex items-end justify-center h-20">
-                                                    <div 
-                                                        style={{ height: item.height }}
-                                                        className="w-3 sm:w-3.5 bg-[#16563F] dark:bg-[#75A88A] rounded-t-sm group-hover:bg-[#0F4633] transition-all"
-                                                    />
-                                                </div>
-                                                <span className="text-[9px] text-[#777B74]">
-                                                    {item.day}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* Mini Stat Cards */}
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#141614] border border-[#E7E5DE] dark:border-[#2C302B]">
-                                            <div className="text-[10px] text-[#777B74]">Form Accuracy</div>
-                                            <div className="text-sm font-semibold text-[#171917] dark:text-[#F4F2EA] mt-0.5">
-                                                94.2%
-                                            </div>
-                                            <div className="text-[9px] text-[#16563F] dark:text-[#75A88A] flex items-center gap-0.5 mt-0.5 font-medium">
-                                                <span>↑ 3.8% this week</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="p-2.5 rounded-xl bg-white dark:bg-[#141614] border border-[#E7E5DE] dark:border-[#2C302B]">
-                                            <div className="text-[10px] text-[#777B74]">Total Sessions</div>
-                                            <div className="text-sm font-semibold text-[#171917] dark:text-[#F4F2EA] flex items-center gap-1 mt-0.5">
-                                                <span>🔥 18 logged</span>
-                                            </div>
-                                            <div className="text-[9px] text-[#777B74] mt-0.5">
-                                                Consistency high
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                </motion.div>
-
-                            </div>
-
+                                </span>
+                                Watch the walkthrough
+                            </button>
                         </div>
+                        <p className="bv-hero-note" data-preloader-reveal>
+                            <Camera size={14} aria-hidden="true" /> Your camera
+                            is the starting line.
+                        </p>
+                    </div>
+                    <div
+                        className="bv-hero-readout"
+                        aria-label="Illustrative squat tracking preview"
+                    >
+                        <div className="bv-readout-heading">
+                            <ScanLine size={16} aria-hidden="true" />
+                            <span>Movement in focus</span>
+                        </div>
+                        <div className="bv-readout-reps">
+                            <strong>08</strong>
+                            <span>
+                                reps
+                                <br />
+                                Squats
+                            </span>
+                        </div>
+                        <div className="bv-readout-footer">
+                            <span className="bv-status-dot" /> Pose overlay ·
+                            illustration
+                        </div>
+                    </div>
+                    <div className="bv-hero-bottom bv-container">
+                        <span>01 / SHOW UP. WE’LL HELP WITH THE REST.</span>
+                        <a href="#the-approach" aria-label="Explore BurnVision">
+                            <ArrowDown size={19} />
+                        </a>
+                        <span>MOVE WITH PURPOSE.</span>
+                    </div>
+                </section>
 
+                <div className="bv-facts" aria-label="BurnVision at a glance">
+                    <div className="bv-container bv-facts-inner">
+                        <p>
+                            Built around
+                            <br />
+                            <strong>the way you move.</strong>
+                        </p>
+                        <div>
+                            <strong>10</strong>
+                            <span>
+                                tracked
+                                <br />
+                                exercises
+                            </span>
+                        </div>
+                        <div>
+                            <strong>2–6</strong>
+                            <span>
+                                people per
+                                <br />
+                                workout room
+                            </span>
+                        </div>
+                        <div>
+                            <strong>01</strong>
+                            <span>
+                                camera to
+                                <br />
+                                get moving
+                            </span>
+                        </div>
                     </div>
                 </div>
-            </section>
 
-            {/* ========================================================
-                SECTION 03: EDITORIAL FEATURE BAR (EXACT REFERENCE BOTTOM)
-            ======================================================== */}
-            <section id="features" className="border-t border-[#D9D8D0] dark:border-[#343933] py-16 sm:py-20 lg:py-24">
-                <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16">
-                    <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-
-                        {/* Left Title Column */}
-                        <div className="lg:col-span-4 xl:col-span-4">
-                            <div className="flex items-center gap-2 mb-3">
-                                <span className="w-5 h-[1.5px] bg-[#777B74]" />
-                                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#777B74]">
-                                    FEATURES
+                <section
+                    id="the-approach"
+                    className="bv-container bv-intro bv-section"
+                    aria-labelledby="approach-title"
+                >
+                    <div className="bv-section-heading" data-reveal>
+                        <div>
+                            <p className="bv-eyebrow bv-section-label">
+                                The BurnVision approach
+                            </p>
+                            <h2 id="approach-title">
+                                Less guesswork.
+                                <br />
+                                <span className="bv-muted-title">
+                                    More good reps.
                                 </span>
-                            </div>
-                            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] leading-[1.08] text-[#171917] dark:text-[#F4F2EA] font-normal">
-                                Everything you need for a healthier lifestyle.
                             </h2>
                         </div>
-
-                        {/* Right Three Feature Columns with Thin Dividers */}
-                        <div className="lg:col-span-8 xl:col-span-8 grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D9D8D0] dark:divide-[#343933]">
-                            
-                            {/* Feature 1 */}
-                            <div className="py-6 sm:py-0 sm:px-6 lg:px-8 first:sm:pl-0 flex flex-col justify-between h-full group">
-                                <div>
-                                    <div className="w-10 h-10 rounded-full bg-[#EEF3EC] dark:bg-[#242823] text-[#16563F] dark:text-[#75A88A] flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                                        <Camera className="w-5 h-5 stroke-[1.8]" />
-                                    </div>
-                                    <h3 className="font-sans font-semibold text-lg text-[#171917] dark:text-[#F4F2EA] mb-2.5">
-                                        Kinematic Form Tracking
-                                    </h3>
-                                    <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed mb-6 font-normal">
-                                        Track 33 skeletal landmarks at 30 FPS. Count repetition cadence, depth, and posture in real time directly inside your browser.
-                                    </p>
-                                </div>
-                                <a 
-                                    href="#motion-ai"
-                                    className="text-xs font-semibold text-[#171917] dark:text-[#F4F2EA] hover:text-[#16563F] dark:hover:text-[#75A88A] inline-flex items-center gap-1.5 transition-colors group-hover:translate-x-1 duration-200"
-                                >
-                                    <span>Learn more</span>
-                                    <ArrowRight className="w-3.5 h-3.5" />
-                                </a>
-                            </div>
-
-                            {/* Feature 2 */}
-                            <div className="py-6 sm:py-0 sm:px-6 lg:px-8 flex flex-col justify-between h-full group">
-                                <div>
-                                    <div className="w-10 h-10 rounded-full bg-[#EEF3EC] dark:bg-[#242823] text-[#16563F] dark:text-[#75A88A] flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                                        <BarChart3 className="w-5 h-5 stroke-[1.8]" />
-                                    </div>
-                                    <h3 className="font-sans font-semibold text-lg text-[#171917] dark:text-[#F4F2EA] mb-2.5">
-                                        Predictive Calorie Math
-                                    </h3>
-                                    <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed mb-6 font-normal">
-                                        Trained ML models calculate actual metabolic calorie expenditure using work done, session velocity, and biometric profile.
-                                    </p>
-                                </div>
-                                <a 
-                                    href="#progress-section"
-                                    className="text-xs font-semibold text-[#171917] dark:text-[#F4F2EA] hover:text-[#16563F] dark:hover:text-[#75A88A] inline-flex items-center gap-1.5 transition-colors group-hover:translate-x-1 duration-200"
-                                >
-                                    <span>Learn more</span>
-                                    <ArrowRight className="w-3.5 h-3.5" />
-                                </a>
-                            </div>
-
-                            {/* Feature 3 */}
-                            <div className="py-6 sm:py-0 sm:px-6 lg:px-8 last:sm:pr-0 flex flex-col justify-between h-full group">
-                                <div>
-                                    <div className="w-10 h-10 rounded-full bg-[#EEF3EC] dark:bg-[#242823] text-[#16563F] dark:text-[#75A88A] flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-                                        <Target className="w-5 h-5 stroke-[1.8]" />
-                                    </div>
-                                    <h3 className="font-sans font-semibold text-lg text-[#171917] dark:text-[#F4F2EA] mb-2.5">
-                                        AI Coaching & Recovery
-                                    </h3>
-                                    <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed mb-6 font-normal">
-                                        Get instant joint correction feedback, fatigue warnings, and personalized post-workout recommendations tailored to your goals.
-                                    </p>
-                                </div>
-                                <a 
-                                    href="#motion-ai"
-                                    className="text-xs font-semibold text-[#171917] dark:text-[#F4F2EA] hover:text-[#16563F] dark:hover:text-[#75A88A] inline-flex items-center gap-1.5 transition-colors group-hover:translate-x-1 duration-200"
-                                >
-                                    <span>Learn more</span>
-                                    <ArrowRight className="w-3.5 h-3.5" />
-                                </a>
-                            </div>
-
-                        </div>
-
-                    </div>
-                </div>
-            </section>
-
-            {/* ========================================================
-                SECTION 04: MOTION INTELLIGENCE & COMPUTER VISION
-            ======================================================== */}
-            <section id="motion-ai" className="border-t border-[#D9D8D0] dark:border-[#343933] py-20 sm:py-24 bg-[#FBFAF6] dark:bg-[#1B1E1A]">
-                <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16">
-                    
-                    <div className="max-w-3xl mb-14 sm:mb-16">
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="w-5 h-[1.5px] bg-[#777B74]" />
-                            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#777B74]">
-                                MOTION INTELLIGENCE
-                            </span>
-                        </div>
-                        <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl leading-tight text-[#171917] dark:text-[#F4F2EA] font-normal mb-5">
-                            Real-time kinematic tracking, designed for precision.
-                        </h2>
-                        <p className="text-base sm:text-lg text-[#565A55] dark:text-[#C6C9C2] leading-relaxed font-normal">
-                            BurnVision uses on-device computer vision to evaluate 33 skeletal landmarks at 30 FPS. Experience form correction without intrusive cloud storage.
+                        <p className="bv-section-description">
+                            Training takes effort. Understanding it shouldn’t.
+                            Bring your workout into view, get feedback as you
+                            move, and leave with more than a number.
                         </p>
                     </div>
+                    <nav
+                        className="bv-chapters"
+                        aria-label="Explore the experience"
+                        data-reveal
+                    >
+                        {[
+                            ['01', 'Move with feedback', '#live-workout'],
+                            ['02', 'Understand your effort', '#intelligence'],
+                            ['03', 'Find your people', '#rooms'],
+                            ['04', 'See it add up', '#progress-section'],
+                        ].map(([n, label, href]) => (
+                            <a href={href} key={n}>
+                                <span>{n}</span>
+                                {label}
+                                <ArrowDown size={16} aria-hidden="true" />
+                            </a>
+                        ))}
+                    </nav>
+                </section>
 
-                    <div className="grid md:grid-cols-3 gap-6 sm:gap-8">
-                        
-                        {/* Vision Card 1 */}
-                        <div className="p-6 sm:p-8 rounded-2xl bg-[#F7F5EF] dark:bg-[#141614] border border-[#D9D8D0] dark:border-[#343933] flex flex-col justify-between shadow-editorial-soft">
-                            <div>
-                                <div className="flex items-center justify-between mb-6">
-                                    <div className="w-10 h-10 rounded-lg bg-[#EEF3EC] dark:bg-[#242823] text-[#16563F] dark:text-[#75A88A] flex items-center justify-center">
-                                        <Camera className="w-5 h-5 stroke-[1.8]" />
+                <section
+                    id="live-workout"
+                    className="bv-workout"
+                    aria-labelledby="workout-title"
+                >
+                    <WorkoutCarousel />
+                    <div className="bv-container bv-workout-layout bv-section">
+                        <div className="bv-workout-copy" data-reveal>
+                            <p className="bv-eyebrow bv-section-label">
+                                01 / Camera-powered workouts
+                            </p>
+                            <h2 id="workout-title">
+                                Meet your
+                                <br />
+                                movement.
+                            </h2>
+                            <p className="bv-section-description">
+                                A little feedback can change your next rep. See your
+                                pose, follow form cues, and let BurnVision keep
+                                count while you focus on moving.
+                            </p>
+                            <ol className="bv-steps">
+                                <li>
+                                    <span>01</span>
+                                    <div>
+                                        <h3>Step into view.</h3>
+                                        <p>
+                                            Choose an exercise. Set your camera
+                                            angle and follow the setup cues.
+                                        </p>
                                     </div>
-                                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#DCE7DD] dark:bg-[#2A342B] text-[#16563F] dark:text-[#75A88A] font-semibold">
-                                        30 FPS LIVE
-                                    </span>
-                                </div>
-                                <h3 className="font-sans font-semibold text-xl text-[#171917] dark:text-[#F4F2EA] mb-3">
-                                    33-Point Pose Detection
-                                </h3>
-                                <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed mb-6 font-normal">
-                                    Sub-millimeter tracking of knees, hips, elbows, and spinal inclination to ensure textbook repetition biomechanics.
-                                </p>
-                            </div>
-                            <div className="pt-4 border-t border-[#D9D8D0] dark:border-[#343933] flex items-center justify-between text-xs text-[#777B74]">
-                                <span>Angle Accuracy</span>
-                                <span className="font-semibold text-[#16563F] dark:text-[#75A88A]">99.4%</span>
-                            </div>
-                        </div>
-
-                        {/* Vision Card 2 */}
-                        <div className="p-6 sm:p-8 rounded-2xl bg-[#F7F5EF] dark:bg-[#141614] border border-[#D9D8D0] dark:border-[#343933] flex flex-col justify-between shadow-editorial-soft">
-                            <div>
-                                <div className="flex items-center justify-between mb-6">
-                                    <div className="w-10 h-10 rounded-lg bg-[#EEF3EC] dark:bg-[#242823] text-[#16563F] dark:text-[#75A88A] flex items-center justify-center">
-                                        <Shield className="w-5 h-5 stroke-[1.8]" />
+                                </li>
+                                <li>
+                                    <span>02</span>
+                                    <div>
+                                        <h3>Find your rhythm.</h3>
+                                        <p>
+                                            Get rep counts, hold timing, and visual
+                                            or voice feedback as you train.
+                                        </p>
                                     </div>
-                                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#DCE7DD] dark:bg-[#2A342B] text-[#16563F] dark:text-[#75A88A] font-semibold">
-                                        ZERO RECORDING
-                                    </span>
-                                </div>
-                                <h3 className="font-sans font-semibold text-xl text-[#171917] dark:text-[#F4F2EA] mb-3">
-                                    Private Edge Compute
-                                </h3>
-                                <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed mb-6 font-normal">
-                                    All camera frames are processed directly in your browser. Video feeds never touch cloud servers, preserving 100% user privacy.
-                                </p>
-                            </div>
-                            <div className="pt-4 border-t border-[#D9D8D0] dark:border-[#343933] flex items-center justify-between text-xs text-[#777B74]">
-                                <span>Cloud Transfer</span>
-                                <span className="font-semibold text-[#16563F] dark:text-[#75A88A]">0.0 KB Video</span>
-                            </div>
-                        </div>
-
-                        {/* Vision Card 3 */}
-                        <div className="p-6 sm:p-8 rounded-2xl bg-[#F7F5EF] dark:bg-[#141614] border border-[#D9D8D0] dark:border-[#343933] flex flex-col justify-between shadow-editorial-soft">
-                            <div>
-                                <div className="flex items-center justify-between mb-6">
-                                    <div className="w-10 h-10 rounded-lg bg-[#EEF3EC] dark:bg-[#242823] text-[#16563F] dark:text-[#75A88A] flex items-center justify-center">
-                                        <Activity className="w-5 h-5 stroke-[1.8]" />
+                                </li>
+                                <li>
+                                    <span>03</span>
+                                    <div>
+                                        <h3>Make it count.</h3>
+                                        <p>
+                                            Save your session and take your reps,
+                                            active time, and estimates with you.
+                                        </p>
                                     </div>
-                                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#DCE7DD] dark:bg-[#2A342B] text-[#16563F] dark:text-[#75A88A] font-semibold">
-                                        METABOLIC WORK
-                                    </span>
-                                </div>
-                                <h3 className="font-sans font-semibold text-xl text-[#171917] dark:text-[#F4F2EA] mb-3">
-                                    Kinematic Calorie Math
-                                </h3>
-                                <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed mb-6 font-normal">
-                                    Energy expenditure is calculated using physical work done, acceleration, and repetition tempo rather than coarse generic timers.
-                                </p>
-                            </div>
-                            <div className="pt-4 border-t border-[#D9D8D0] dark:border-[#343933] flex items-center justify-between text-xs text-[#777B74]">
-                                <span>Computation Delay</span>
-                                <span className="font-semibold text-[#16563F] dark:text-[#75A88A]">&lt; 32 ms</span>
-                            </div>
+                                </li>
+                            </ol>
+                            <Link className="bv-text-link" to={startPath}>
+                                Find your first rep
+                                <ArrowUpRight size={18} aria-hidden="true" />
+                            </Link>
                         </div>
-
+                        <WorkoutMotionPanel />
                     </div>
+                </section>
 
-                    <div className="mt-12 text-center">
-                        <button
-                            onClick={() => navigate('/workout')}
-                            className="bg-[#16563F] hover:bg-[#0F4633] text-white font-medium text-sm px-6 py-3 rounded-lg shadow-sm hover:translate-y-[-1px] transition-all inline-flex items-center gap-2"
-                        >
-                            <span>Test Live Workout Camera</span>
-                            <Camera className="w-4 h-4" />
-                        </button>
-                    </div>
-
-                </div>
-            </section>
-
-            {/* ========================================================
-                SECTION 05: HOW IT WORKS (THREE EDITORIAL STEPS)
-            ======================================================== */}
-            <section id="how-it-works" className="border-t border-[#D9D8D0] dark:border-[#343933] py-20 sm:py-24">
-                <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16">
-                    
-                    <div className="max-w-2xl mb-14 sm:mb-16">
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="w-5 h-[1.5px] bg-[#777B74]" />
-                            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#777B74]">
-                                THE METHODOLOGY
-                            </span>
-                        </div>
-                        <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl leading-tight text-[#171917] dark:text-[#F4F2EA] font-normal mb-4">
-                            Three simple steps to build daily consistency.
-                        </h2>
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-10 lg:gap-14">
-                        
-                        {/* Step 1 */}
-                        <div className="border-t border-[#D9D8D0] dark:border-[#343933] pt-6">
-                            <div className="font-serif text-2xl text-[#16563F] dark:text-[#75A88A] mb-3">
-                                01.
-                            </div>
-                            <h3 className="font-sans font-semibold text-xl text-[#171917] dark:text-[#F4F2EA] mb-3">
-                                Establish your baseline
-                            </h3>
-                            <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed font-normal">
-                                Configure your biometric profile, activity lifestyle, and target trajectory in under two minutes without confusing questionnaires.
+                <section
+                    className="bv-exercises"
+                    aria-labelledby="exercises-title"
+                >
+                    <div className="bv-container bv-exercise-layout">
+                        <div>
+                            <p className="bv-eyebrow bv-section-label">
+                                Your movement library
+                            </p>
+                            <h2 id="exercises-title">
+                                Ten ways
+                                <br />
+                                to show up.
+                            </h2>
+                            <p>
+                                Bodyweight strength. Cardio. Core.
+                                <br />
+                                Pick your movement and make it yours.
                             </p>
                         </div>
-
-                        {/* Step 2 */}
-                        <div className="border-t border-[#D9D8D0] dark:border-[#343933] pt-6">
-                            <div className="font-serif text-2xl text-[#16563F] dark:text-[#75A88A] mb-3">
-                                02.
-                            </div>
-                            <h3 className="font-sans font-semibold text-xl text-[#171917] dark:text-[#F4F2EA] mb-3">
-                                Move with camera vision
-                            </h3>
-                            <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed font-normal">
-                                Step in front of your camera. BurnVision analyzes 33 skeletal landmarks at 30 FPS to count valid reps and audit exercise biomechanics.
-                            </p>
-                        </div>
-
-                        {/* Step 3 */}
-                        <div className="border-t border-[#D9D8D0] dark:border-[#343933] pt-6">
-                            <div className="font-serif text-2xl text-[#16563F] dark:text-[#75A88A] mb-3">
-                                03.
-                            </div>
-                            <h3 className="font-sans font-semibold text-xl text-[#171917] dark:text-[#F4F2EA] mb-3">
-                                Review precision insights
-                            </h3>
-                            <p className="text-sm text-[#565A55] dark:text-[#C6C9C2] leading-relaxed font-normal">
-                                Receive instant ML calorie expenditure calculations, form quality scores, and AI recommendations on cadence and recovery.
-                            </p>
-                        </div>
-
-                    </div>
-
-                </div>
-            </section>
-
-            {/* ========================================================
-                SECTION 06: SEE IT IN ACTION (VIDEO WALKTHROUGH)
-            ======================================================== */}
-            <section id="demo" className="border-t border-[#D9D8D0] dark:border-[#343933] py-20 sm:py-28 bg-[#FBFAF6] dark:bg-[#1B1E1A]">
-                <div id="progress-section" className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16">
-                    
-                    {/* Centered Editorial Header (Matches Reference Wireframe) */}
-                    <div className="max-w-3xl mx-auto text-center mb-10 sm:mb-14">
-                        <div className="flex items-center justify-center gap-2.5 mb-3.5">
-                            <span className="w-5 h-[1.5px] bg-[#777B74]" />
-                            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#777B74]">
-                                SEE IT IN ACTION
-                            </span>
-                            <span className="w-5 h-[1.5px] bg-[#777B74]" />
-                        </div>
-                        <h2 className="font-serif text-3xl sm:text-4xl lg:text-[44px] leading-tight text-[#171917] dark:text-[#F4F2EA] font-normal mb-4">
-                            Experience how BurnVision works
-                        </h2>
-                        <p className="text-base sm:text-lg text-[#565A55] dark:text-[#C6C9C2] leading-relaxed font-normal max-w-xl mx-auto">
-                            See the platform from signup to completing a live workout — on-device skeletal tracking, real-time rep counting, and precision ML calorie math.
-                        </p>
-                    </div>
-
-                    {/* Centered Video Player Frame */}
-                    <div className="max-w-4xl mx-auto">
-                        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#111311] border border-[#D9D8D0] dark:border-[#343933] shadow-[0_24px_60px_rgba(23,25,23,0.12)] group">
-                            
-                            <div className="aspect-video w-full relative flex items-center justify-center bg-black">
-                                <video
-                                    ref={videoRef}
-                                    src="/demo.mp4"
-                                    className="w-full h-full object-contain"
-                                    playsInline
-                                    controls={isVideoPlaying}
-                                    onPlay={() => setIsVideoPlaying(true)}
-                                    onPause={() => setIsVideoPlaying(false)}
-                                    onEnded={() => setIsVideoPlaying(false)}
-                                    onLoadedMetadata={(e) => {
-                                        const d = e.currentTarget.duration
-                                        if (!isNaN(d) && d > 0) {
-                                            const m = Math.floor(d / 60)
-                                            const s = Math.floor(d % 60)
-                                            setVideoDuration(`${m}:${s.toString().padStart(2, '0')} min`)
-                                        }
-                                    }}
-                                />
-
-                                {/* Interactive Video Thumbnail & Play Overlay */}
-                                <AnimatePresence>
-                                    {!isVideoPlaying && (
-                                        <motion.div
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            onClick={() => {
-                                                if (videoRef.current) {
-                                                    videoRef.current.play()
-                                                    setIsVideoPlaying(true)
-                                                }
-                                            }}
-                                            className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/30 flex flex-col items-center justify-center cursor-pointer group/overlay transition-colors"
-                                        >
-                                            {/* Circular Play Button */}
-                                            <div className="w-18 h-18 sm:w-22 sm:h-22 rounded-full bg-[#16563F]/90 group-hover/overlay:bg-[#16563F] group-hover/overlay:scale-108 text-white flex items-center justify-center transition-all duration-300 shadow-[0_12px_40px_rgba(22,86,63,0.5)] border border-[#75A88A]/40 backdrop-blur-sm">
-                                                <Play className="w-8 h-8 sm:w-10 sm:h-10 fill-white text-white ml-1 transition-transform group-hover/overlay:scale-110" />
-                                            </div>
-
-                                            {/* Subtitle callout */}
-                                            <span className="text-xs sm:text-sm font-medium text-white/90 mt-4 tracking-wider uppercase font-mono">
-                                                Click to play demo
-                                            </span>
-                                        </motion.div>
+                        <ol>
+                            {exercises.map((name, i) => (
+                                <li key={name}>
+                                    <span>
+                                        {String(i + 1).padStart(2, '0')}
+                                    </span>
+                                    {name}
+                                    {name === 'Plank' && (
+                                        <small>timed hold</small>
                                     )}
-                                </AnimatePresence>
-                            </div>
-
-                        </div>
-
-                        {/* Caption under Video (Matches Reference Wireframe) */}
-                        <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm text-[#777B74] font-medium">
-                            <span className="font-mono text-[#171917] dark:text-[#F4F2EA]">
-                                {videoDuration}
-                            </span>
-                            <span>•</span>
-                            <span>Product walkthrough</span>
-                            <span>•</span>
-                            <span className="text-[#16563F] dark:text-[#75A88A]">
-                                33-point on-device pose estimation
-                            </span>
-                        </div>
+                                </li>
+                            ))}
+                        </ol>
                     </div>
+                </section>
 
-                </div>
-            </section>
-
-            {/* ========================================================
-                SECTION 07: CLOSING CALL TO ACTION (UI.md SECTION 29)
-            ======================================================== */}
-            <section className="border-t border-[#D9D8D0] dark:border-[#343933] py-20 sm:py-28 text-center">
-                <div className="max-w-3xl mx-auto px-6">
-                    <h2 className="font-serif text-4xl sm:text-5xl lg:text-[56px] leading-[1.05] text-[#171917] dark:text-[#F4F2EA] font-normal mb-6">
-                        Ready to build a healthier routine?
-                    </h2>
-                    <p className="text-base sm:text-xl text-[#565A55] dark:text-[#C6C9C2] max-w-xl mx-auto mb-10 leading-relaxed font-normal">
-                        Track your movement. Perfect your form. Maximize your burn.
-                    </p>
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <button
-                            onClick={() => navigate(user ? '/dashboard' : '/register')}
-                            className="w-full sm:w-auto bg-[#16563F] hover:bg-[#0F4633] text-white font-medium text-base px-8 py-4 rounded-lg shadow-sm hover:translate-y-[-1px] transition-all inline-flex items-center justify-center gap-2"
-                        >
-                            <span>{user ? 'Go to Dashboard' : 'Get Started'}</span>
-                            <ArrowRight className="w-4 h-4" />
-                        </button>
-                    </div>
-                    <p className="text-xs text-[#777B74] mt-5">
-                        Free during beta • No credit card required • Private on-device tracking
-                    </p>
-                </div>
-            </section>
-
-            {/* ========================================================
-                SECTION 08: QUIET EDITORIAL FOOTER (UI.md SECTION 30)
-            ======================================================== */}
-            <footer className="border-t border-[#D9D8D0] dark:border-[#343933] py-14 sm:py-16 bg-[#FBFAF6] dark:bg-[#1B1E1A]">
-                <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16">
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-8 lg:gap-12 mb-12">
-                        
-                        {/* Brand Column */}
-                        <div className="col-span-2">
-                            <div className="flex items-center gap-2.5 mb-3">
-                                <img
-                                    src="/grey_logo.png"
-                                    alt="BurnVision"
-                                    className="h-7 w-auto object-contain block dark:hidden shrink-0"
-                                />
-                                <img
-                                    src="/light_logo.png"
-                                    alt="BurnVision"
-                                    className="h-7 w-auto object-contain hidden dark:block shrink-0"
-                                />
-                                <span className="font-serif text-2xl tracking-tight text-[#171917] dark:text-[#F4F2EA] font-normal">
-                                    BurnVision
-                                </span>
+                <section
+                    id="intelligence"
+                    className="bv-intelligence bv-section"
+                    aria-labelledby="intelligence-title"
+                >
+                    <div className="bv-container">
+                        <div className="bv-section-heading" data-reveal>
+                            <div>
+                                <p className="bv-eyebrow bv-section-label">
+                                    02 / Make sense of your effort
+                                </p>
+                                <h2 id="intelligence-title">
+                                    The number.
+                                    <br />
+                                    <span className="bv-muted-title">
+                                        And the why.
+                                    </span>
+                                </h2>
                             </div>
-                            <p className="text-xs text-[#777B74] max-w-xs leading-relaxed font-normal">
-                                Editorial health, calorie tracking, and motion intelligence. Built for long-term consistency.
+                            <p className="bv-section-description">
+                                Your training has context. Your insights should
+                                too. Explore calorie estimates built from your
+                                inputs, understand what influences them, and
+                                turn that information into a next step.
                             </p>
                         </div>
+                        <div className="bv-insight-grid" data-reveal>
+                            <article className="bv-prediction">
+                                <div className="bv-mini-heading">
+                                    <span>
+                                        <Flame size={16} aria-hidden="true" />{' '}
+                                        Calorie prediction
+                                    </span>
+                                    <span>Illustrative result</span>
+                                </div>
+                                <div className="bv-calorie-value">
+                                    186
+                                    <span>
+                                        kcal
+                                        <br />
+                                        estimated
+                                    </span>
+                                </div>
+                                <div className="bv-prediction-inputs">
+                                    <span>
+                                        Duration<strong>30 min</strong>
+                                    </span>
+                                    <span>
+                                        Exercise<strong>Squats</strong>
+                                    </span>
+                                    <span>
+                                        Weight<strong>68 kg</strong>
+                                    </span>
+                                </div>
+                                <div className="bv-feature-copy">
+                                    <p className="bv-eyebrow">
+                                        Your effort, estimated
+                                    </p>
+                                    <h3>
+                                        Go beyond a one-size-fits-all number.
+                                    </h3>
+                                    <p>
+                                        Use the standard studio for biometric
+                                        inputs, or add exercise and training
+                                        details in the advanced studio.
+                                    </p>
+                                    <Link
+                                        className="bv-text-link"
+                                        to={destination('/calorie-predict')}
+                                    >
+                                        Explore calorie prediction
+                                        <ArrowUpRight
+                                            size={17}
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                </div>
+                            </article>
+                            <article className="bv-explanation">
+                                <div className="bv-mini-heading">
+                                    <span>
+                                        <Activity
+                                            size={16}
+                                            aria-hidden="true"
+                                        />{' '}
+                                        Behind the estimate
+                                    </span>
+                                    <span></span>
+                                </div>
+                                <div
+                                    className="bv-factor-list"
+                                    aria-label="Illustrative factors in a calorie estimate, not calculated results"
+                                >
+                                    {[
+                                        ['Session duration', '82%'],
+                                        ['Exercise type', '64%'],
+                                        ['Body weight', '43%'],
+                                    ].map(([name, width]) => (
+                                        <div key={name}>
+                                            <span>{name}</span>
+                                            <div aria-hidden="true">
+                                                <span style={{ width }} />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <p className="bv-sample-note">
 
-                        {/* Product Column */}
-                        <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#171917] dark:text-[#F4F2EA] mb-4">
-                                Product
-                            </h4>
-                            <ul className="space-y-2.5 text-xs text-[#565A55] dark:text-[#C6C9C2]">
-                                <li><a href="#features" className="hover:text-[#16563F] dark:hover:text-[#75A88A] transition-colors">Features</a></li>
-                                <li><a href="#motion-ai" className="hover:text-[#16563F] dark:hover:text-[#75A88A] transition-colors">Motion AI</a></li>
-                                <li><a href="#demo" className="hover:text-[#16563F] dark:hover:text-[#75A88A] transition-colors">Demo Video</a></li>
-                                <li><button onClick={() => navigate('/workout')} className="hover:text-[#16563F] dark:hover:text-[#75A88A] transition-colors">Live Workout</button></li>
-                            </ul>
+                                    Your explanation is based on your own
+                                    prediction.
+                                </p>
+                                <div className="bv-feature-copy">
+                                    <p className="bv-eyebrow">
+                                        Insight you can follow
+                                    </p>
+                                    <h3>
+                                        Understand what’s behind your result.
+                                    </h3>
+                                    <p>
+                                        Explore feature attributions and AI
+                                        coaching for context on your effort,
+                                        training load, hydration, and
+                                        progression.
+                                    </p>
+                                    <Link
+                                        className="bv-text-link"
+                                        to={destination('/insights')}
+                                    >
+                                        Get to know your insights
+                                        <ArrowUpRight
+                                            size={17}
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                </div>
+                            </article>
                         </div>
-
-                        {/* Company Column */}
-                        <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#171917] dark:text-[#F4F2EA] mb-4">
-                                Company
-                            </h4>
-                            <ul className="space-y-2.5 text-xs text-[#565A55] dark:text-[#C6C9C2]">
-                                <li><a href="#how-it-works" className="hover:text-[#16563F] dark:hover:text-[#75A88A] transition-colors">Methodology</a></li>
-                                <li><a href="#progress-section" className="hover:text-[#16563F] dark:hover:text-[#75A88A] transition-colors">Science</a></li>
-                                <li><span className="text-[#777B74]">Careers</span></li>
-                                <li><span className="text-[#777B74]">Press Kit</span></li>
-                            </ul>
-                        </div>
-
-                        {/* Legal Column */}
-                        <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#171917] dark:text-[#F4F2EA] mb-4">
-                                Legal
-                            </h4>
-                            <ul className="space-y-2.5 text-xs text-[#565A55] dark:text-[#C6C9C2]">
-                                <li><span className="hover:text-[#16563F] cursor-pointer">Privacy Policy</span></li>
-                                <li><span className="hover:text-[#16563F] cursor-pointer">Terms of Service</span></li>
-                                <li><span className="hover:text-[#16563F] cursor-pointer">Security Protocol</span></li>
-                                <li><span className="hover:text-[#16563F] cursor-pointer">Cookie Preferences</span></li>
-                            </ul>
-                        </div>
-
                     </div>
+                </section>
 
-                    <div className="pt-8 border-t border-[#D9D8D0] dark:border-[#343933] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#777B74]">
+                <section
+                    id="rooms"
+                    className="bv-rooms bv-section"
+                    data-scrollbar-surface="dark"
+                    aria-labelledby="rooms-title"
+                >
+                    <div className="bv-container">
+                        <div className="bv-room-layout">
+                            <div className="bv-room-copy" data-reveal>
+                                <p className="bv-eyebrow bv-section-label">
+                                    03 / Workout rooms
+                                </p>
+                                <h2 id="rooms-title">
+                                    Different places.
+                                    <br />
+                                    <span>Same energy.</span>
+                                </h2>
+                                <p className="bv-section-description">
+                                    Some days, showing up is easier together.
+                                    Bring your people into a shared workout,
+                                    find a little friendly competition, and keep
+                                    each other moving.
+                                </p>
+                                <Link
+                                    className="bv-button"
+                                    to={destination('/rooms')}
+                                >
+                                    Find your training crew
+                                    <ArrowUpRight
+                                        size={19}
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                                <div className="bv-room-details">
+                                    <span>
+                                        <Users size={16} aria-hidden="true" />
+                                        2–6 people
+                                    </span>
+                                    <span>
+                                        <Target size={16} aria-hidden="true" />
+                                        Shared challenges
+                                    </span>
+                                    <span>
+                                        <AudioLines
+                                            size={16}
+                                            aria-hidden="true"
+                                        />
+                                        Voice coaching
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="bv-room-preview" data-reveal>
+                                <div className="bv-room-top">
+                                    <span>
+                                        <span className="bv-status-dot" /> The
+                                        morning crew
+                                    </span>
+                                    <span>Room preview</span>
+                                </div>
+                                <div className="bv-room-timer">
+                                    <span>REP CHALLENGE</span>
+                                    <strong>02:34</strong>
+                                    <span>Sample session</span>
+                                </div>
+                                <div className="bv-room-cameras">
+                                    <figure>
+                                        <img
+                                            src="/editorial/room-pushups-woman.webp"
+                                            alt="Example participant Maya, a woman performing a push-up"
+                                            width="1254"
+                                            height="1254"
+                                            loading="lazy"
+                                        />
+                                        <figcaption>
+                                            <span>Maya</span>
+                                            <strong>12 reps</strong>
+                                        </figcaption>
+                                    </figure>
+                                    <figure>
+                                        <img
+                                            src="/editorial/room-pushups-man.webp"
+                                            alt="Example participant Arun, a man performing a push-up"
+                                            width="1254"
+                                            height="1254"
+                                            loading="lazy"
+                                        />
+                                        <figcaption>
+                                            <span>Arun</span>
+                                            <strong>10 reps</strong>
+                                        </figcaption>
+                                    </figure>
+                                </div>
+                                <div className="bv-room-board">
+                                    <span>
+                                        <span>01</span>
+                                        <strong>Maya</strong>
+                                        <span>12 reps</span>
+                                    </span>
+                                    <span>
+                                        <span>02</span>
+                                        <strong>Arun</strong>
+                                        <span>10 reps</span>
+                                    </span>
+                                </div>
+                                <p className="bv-sample-note">
+                                    Example participants and scores. Choose one
+                                    exercise per challenge.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="bv-room-bottom">
+                            <span>One room code. A shared starting line.</span>
+                            <p>
+                                Create a room. Invite your people. Start
+                                together.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <section
+                    id="progress-section"
+                    className="bv-container bv-progress bv-section"
+                    aria-labelledby="progress-title"
+                >
+                    <div className="bv-progress-copy" data-reveal>
+                        <p className="bv-eyebrow bv-section-label">
+                            04 / The bigger picture
+                        </p>
+                        <h2 id="progress-title">
+                            Small efforts.
+                            <br />
+                            <span className="bv-muted-title">
+                                A fuller picture.
+                            </span>
+                        </h2>
+                        <p className="bv-section-description">
+                            One session is a start. Your history tells the
+                            story. Review your workouts, compare exercises, and
+                            see how your effort builds across the week.
+                        </p>
+                        <ul className="bv-progress-benefits">
+                            <li>
+                                <Check size={16} aria-hidden="true" />
+                                Workout history and exercise breakdowns
+                            </li>
+                            <li>
+                                <Check size={16} aria-hidden="true" />
+                                Reps, active time, and calorie estimates
+                            </li>
+                            <li>
+                                <Check size={16} aria-hidden="true" />
+                                Downloadable workout summaries
+                            </li>
+                        </ul>
+                        <Link
+                            className="bv-text-link"
+                            to={destination('/stats')}
+                        >
+                            See your training take shape
+                            <ArrowUpRight size={18} aria-hidden="true" />
+                        </Link>
+                    </div>
+                    <figure className="bv-progress-chart" data-reveal>
+                        <figcaption>
+                            <span>Your week in motion</span>
+                            <span>Sample data</span>
+                        </figcaption>
+                        <div
+                            className="bv-chart-selector"
+                            aria-label="Choose a progress metric"
+                        >
+                            {(
+                                Object.keys(
+                                    progressMetrics
+                                ) as (keyof typeof progressMetrics)[]
+                            ).map((name) => (
+                                <button
+                                    key={name}
+                                    aria-pressed={metric === name}
+                                    onClick={() => setMetric(name)}
+                                >
+                                    {name}
+                                </button>
+                            ))}
+                        </div>
+                        <div
+                            className="bv-chart-total"
+                            aria-live="polite"
+                            aria-atomic="true"
+                        >
+                            <strong>{progress.total}</strong>
+                            <span>{progress.description}</span>
+                            <Activity size={28} aria-hidden="true" />
+                        </div>
+                        <div className="bv-chart-plot">
+                            <div className="bv-chart-grid" aria-hidden="true">
+                                <span />
+                                <span />
+                                <span />
+                                <span />
+                            </div>
+                            <div
+                                className="bv-chart-bars"
+                                role="img"
+                                aria-label={`${metric}: ${days.map((day, i) => `${day}, ${progress.values[i]} ${progress.unit}`).join('; ')}. Sample data.`}
+                            >
+                                {days.map((day, i) => (
+                                    <div key={day} aria-hidden="true">
+                                        <div className="bv-chart-track">
+                                            <span
+                                                className={
+                                                    i === 5
+                                                        ? 'bv-bar-highlight'
+                                                        : ''
+                                                }
+                                                style={{
+                                                    height: `${(progress.values[i] / max) * 100}%`,
+                                                }}
+                                            >
+                                                <small>
+                                                    {progress.values[i]}
+                                                </small>
+                                            </span>
+                                        </div>
+                                        <span>{day}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="bv-chart-footer">
+                            <span className="bv-status-dot" />
+                            <span>
+                                Every session has a place in your story.
+                            </span>
+                        </div>
+                    </figure>
+                </section>
+
+                <section
+                    id="questions"
+                    className="bv-faq bv-section"
+                    aria-labelledby="questions-title"
+                >
+                    <div className="bv-container bv-faq-layout">
+                        <div data-reveal>
+                            <p className="bv-eyebrow bv-section-label">
+                                Before your first rep
+                            </p>
+                            <h2 id="questions-title">
+                                A few things
+                                <br />
+                                to know.
+                            </h2>
+                            <button className="bv-text-link" onClick={openDemo}>
+                                Take the walkthrough
+                                <Play size={16} aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div className="bv-questions" data-reveal>
+                            {questions.map(({ question, answer }, i) => (
+                                <details key={question}>
+                                    <summary>
+                                        <span className="bv-question-number">
+                                            {String(i + 1).padStart(2, '0')}
+                                        </span>
+                                        <span>{question}</span>
+                                        <ChevronDown
+                                            size={18}
+                                            aria-hidden="true"
+                                        />
+                                    </summary>
+                                    <p>{answer}</p>
+                                </details>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                <section
+                    className="bv-final-cta"
+                    data-scrollbar-surface="orange"
+                    aria-labelledby="start-title"
+                >
+                    <div className="bv-container">
+                        <div className="bv-cta-top">
+                            <p className="bv-eyebrow">
+                                You bring the effort. We bring the perspective.
+                            </p>
+                            <ScanLine
+                                size={34}
+                                strokeWidth={1.25}
+                                aria-hidden="true"
+                            />
+                        </div>
+                        <div className="bv-cta-bottom">
+                            <h2 id="start-title">
+                                Your next rep
+                                <br />
+                                starts here.
+                            </h2>
+                            <div>
+                                <p>
+                                    Make a little room.
+                                    <br />
+                                    See what you can do.
+                                </p>
+                                <Link
+                                    className="bv-button bv-button-dark"
+                                    to={startPath}
+                                >
+                                    Let’s get moving
+                                    <ArrowUpRight
+                                        size={20}
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer className="bv-footer">
+                <div className="bv-container">
+                    <div className="bv-footer-top">
                         <div>
-                            © 2026 BurnVision. All rights reserved.
+                            <Brand className="bv-brand" />
+                            <p>A clearer view of your training.</p>
                         </div>
-                        <div className="flex items-center gap-6">
-                            <span>Private by design</span>
-                            <span>•</span>
-                            <span>On-device kinematics</span>
-                        </div>
+                        <nav aria-label="Footer navigation">
+                            <a href="#live-workout">The experience</a>
+                            <a href="#intelligence">Your insights</a>
+                            <a href="#rooms">Workout rooms</a>
+                            <a href="#questions">FAQs</a>
+                            <Link to={user ? '/dashboard' : '/login'}>
+                                {user ? 'Dashboard' : 'Sign in'}
+                                <ArrowUpRight size={14} aria-hidden="true" />
+                            </Link>
+                        </nav>
+                    </div>
+                    <div className="bv-footer-wordmark" aria-hidden="true">
+                        BURNVISION
+                    </div>
+                    <div className="bv-footer-bottom">
+                        <small>
+                            © {new Date().getFullYear()} BurnVision. Every rep
+                            is a beginning.
+                        </small>
+                        <a href="#home">
+                            Back to top
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
                     </div>
                 </div>
             </footer>
 
-            {/* ========================================================
-                WATCH DEMO INTERACTIVE MODAL
-            ======================================================== */}
-            <AnimatePresence>
-                {isDemoOpen && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm"
-                        onClick={() => setIsDemoOpen(false)}
-                    >
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.95, opacity: 0 }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="w-full max-w-2xl bg-[#FBFAF6] dark:bg-[#1B1E1A] rounded-2xl border border-[#D9D8D0] dark:border-[#343933] p-6 sm:p-8 shadow-2xl relative"
+            <dialog
+                className="bv-demo-dialog"
+                ref={dialogRef}
+                aria-labelledby="demo-title"
+                onClose={() => {
+                    setDemoOpen(false)
+                    videoRef.current?.pause()
+                }}
+                onClick={(event) => {
+                    if (event.target === event.currentTarget) closeDemo()
+                }}
+            >
+                <div className="bv-demo-content">
+                    <div className="bv-demo-heading">
+                        <h2 id="demo-title">
+                            A workout, from start to finish.
+                        </h2>
+                        <button
+                            aria-label="Close walkthrough"
+                            onClick={closeDemo}
                         >
-                            <button
-                                onClick={() => setIsDemoOpen(false)}
-                                className="absolute top-4 right-4 w-8 h-8 rounded-full border border-[#D9D8D0] dark:border-[#343933] flex items-center justify-center text-[#777B74] hover:text-[#171917] dark:hover:text-[#F4F2EA]"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-
-                            <div className="flex items-center gap-2 mb-2">
-                                <span className="w-4 h-[1.5px] bg-[#16563F] dark:bg-[#75A88A]" />
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#16563F] dark:text-[#75A88A]">
-                                    BurnVision Interactive Preview
-                                </span>
-                            </div>
-
-                            <h3 className="font-serif text-2xl text-[#171917] dark:text-[#F4F2EA] mb-4">
-                                Experience Live Motion Analysis
-                            </h3>
-
-                            <div className="aspect-video w-full rounded-xl bg-black relative overflow-hidden mb-5 border border-[#2B2F2A] shadow-inner">
-                                <video
-                                    ref={modalVideoRef}
-                                    src="/demo.mp4"
-                                    controls
-                                    autoPlay
-                                    playsInline
-                                    className="w-full h-full object-contain"
-                                />
-                            </div>
-
-                            <div className="flex items-center justify-between text-xs text-[#777B74]">
-                                <span>Edge ML • 30 FPS • Privacy First</span>
-                                <button
-                                    onClick={() => setIsDemoOpen(false)}
-                                    className="font-medium text-[#171917] dark:text-[#F4F2EA] hover:underline"
-                                >
-                                    Close Preview
-                                </button>
-                            </div>
-
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
+                            <X size={23} />
+                        </button>
+                    </div>
+                    <video
+                        ref={videoRef}
+                        controls
+                        playsInline
+                        preload="none"
+                        src="/demo.mp4"
+                        onError={() => setVideoError(true)}
+                        aria-label="BurnVision workout walkthrough"
+                    />
+                    {videoError && (
+                        <p role="alert">
+                            The video couldn’t play in this browser.{' '}
+                            <a href="/demo.mp4">Open the walkthrough video</a>.
+                        </p>
+                    )}
+                    <p>See the workout experience before stepping into view.</p>
+                </div>
+            </dialog>
         </div>
     )
 }
