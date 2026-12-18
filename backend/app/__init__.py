@@ -32,6 +32,11 @@ def create_app(test_config=None):
     app.config['SARVAM_API_KEY'] = os.getenv('SARVAM_API_KEY') or os.getenv('SARVAM_AI_API_KEY')
     app.config['SARVAM_AI_MODEL'] = os.getenv('SARVAM_AI_MODEL') or os.getenv('SARVAM_MODEL', 'sarvam-105b')
     app.config['SARVAM_AI_TIMEOUT'] = int(os.getenv('SARVAM_AI_TIMEOUT', '200'))
+    for key in (
+        'LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET',
+        'WEB_PUSH_PUBLIC_KEY', 'WEB_PUSH_PRIVATE_KEY', 'WEB_PUSH_CONTACT',
+    ):
+        app.config[key] = os.getenv(key)
     
     # Enforce request size limits to prevent DoS via large payloads (default 1MB)
     max_mb = int(os.getenv('MAX_CONTENT_LENGTH_MB', '1'))
@@ -114,6 +119,8 @@ def create_app(test_config=None):
     from app.routes.calorie_prediction import calorie_predict_bp
     from app.routes.advanced_calorie_prediction import advanced_calorie_predict_bp
     from app.routes.ai import ai_bp
+    from app.routes.rooms import rooms_bp
+    from app.room_events import init_room_events
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(profile_bp, url_prefix='/api/profile')
@@ -128,6 +135,8 @@ def create_app(test_config=None):
     app.register_blueprint(calorie_predict_bp, url_prefix='/api/calorie-predict')
     app.register_blueprint(advanced_calorie_predict_bp, url_prefix='/api/advanced-calorie-predict')
     app.register_blueprint(ai_bp, url_prefix='/api/ai')
+    app.register_blueprint(rooms_bp, url_prefix='/api/rooms')
+    init_room_events(app, allowed_origins)
 
     from app.rate_limiter import init_rate_limiter, limiter
     init_rate_limiter(app)

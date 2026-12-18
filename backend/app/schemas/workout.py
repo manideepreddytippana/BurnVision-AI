@@ -21,6 +21,31 @@ class EndWorkoutSchema(Schema):
     form_quality_score = fields.Float(validate=validate.Range(min=0, max=100))
     context_factors = fields.Dict()
 
+class PostureRangeSchema(Schema):
+    pass_count = fields.Integer(data_key='pass', required=True, strict=True, validate=validate.Range(min=0, max=10000))
+    fail = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=10000))
+    unknown = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=10000))
+
+
+class PostureAlignmentSchema(Schema):
+    pass_ms = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS))
+    fail_ms = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS))
+    unknown_ms = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS))
+    issues = fields.Integer(required=True, strict=True, validate=validate.Range(min=0, max=10000))
+
+
+class PostureAssessmentSchema(Schema):
+    version = fields.Integer(required=True, strict=True, validate=validate.Equal(1))
+    ranges = fields.Dict(
+        keys=fields.String(validate=validate.OneOf(['squat_range', 'pushup_range'])),
+        values=fields.Nested(PostureRangeSchema), required=True,
+    )
+    alignment = fields.Dict(
+        keys=fields.String(validate=validate.OneOf(['pushup_alignment', 'plank_alignment'])),
+        values=fields.Nested(PostureAlignmentSchema), required=True,
+    )
+
+
 class WorkoutTrackingSchema(Schema):
     version = fields.Integer(required=True, strict=True, validate=validate.Equal(TRACKING_VERSION))
     session_id = fields.UUID(required=True)
@@ -33,11 +58,13 @@ class WorkoutTrackingSchema(Schema):
     untracked_ms = fields.Integer(strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS), load_default=0)
     partial_reps = fields.Integer(strict=True, validate=validate.Range(min=0, max=10000), load_default=0)
     form_observed_ms = fields.Integer(strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS), load_default=0)
+    aligned_ms = fields.Integer(strict=True, validate=validate.Range(min=0, max=MAX_WORKOUT_MS))
     cue_counts = fields.Dict(
         keys=fields.String(validate=validate.OneOf(FORM_CUES)),
         values=fields.Integer(strict=True, validate=validate.Range(min=0, max=10000)),
         load_default=dict,
     )
+    posture = fields.Nested(PostureAssessmentSchema)
 
 
 class SaveLiveSessionSchema(Schema):

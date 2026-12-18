@@ -154,6 +154,8 @@ def update_room(room_id, validated_data):
     room = Room.query.get(room_id)
     if not room:
         return jsonify({'message': 'Room not found'}), 404
+    if room.challenge is not None:
+        return jsonify({'message': 'Live challenges are managed through Workout Rooms.'}), 409
     
     for field in ['name', 'max_participants', 'duration_limit', 
                   'min_calorie_goal', 'max_calorie_goal', 'is_active']:
@@ -171,6 +173,8 @@ def delete_room(room_id):
     room = Room.query.get(room_id)
     if not room:
         return jsonify({'message': 'Room not found'}), 404
+    if room.challenge is not None:
+        return jsonify({'message': 'Live challenges are managed through Workout Rooms.'}), 409
     
     db.session.delete(room)
     db.session.commit()

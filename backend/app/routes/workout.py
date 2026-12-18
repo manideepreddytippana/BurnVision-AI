@@ -41,7 +41,39 @@ def _tracked_summary(tracking):
         summary.append(f"{tracking['partial_reps']} partial movements were recorded. Complete the selected range and return before the next rep.")
     if tracking['untracked_ms'] >= 1000:
         summary.append(f"The camera could not assess {tracking['untracked_ms'] / 1000:.0f} seconds. Check your framing before the next set.")
+    posture = tracking.get('posture')
+    if posture:
+        for rule, counts in posture['ranges'].items():
+            label = 'Squat' if rule == 'squat_range' else 'Pushup'
+            assessed = counts['pass'] + counts['fail']
+            if assessed:
+                summary.append(f"{label} range: {counts['pass']} of {assessed} conclusive attempts reached the target band.")
+            if counts['unknown']:
+                summary.append(f"{label} range: {counts['unknown']} uncertain or interrupted attempts.")
+        for rule, times in posture['alignment'].items():
+            label = 'Pushup' if rule == 'pushup_alignment' else 'Plank'
+            observed = times['pass_ms'] + times['fail_ms']
+            total = observed + times['unknown_ms']
+            if observed:
+                summary.append(f"{label} hip alignment: in line for {100 * times['pass_ms'] / observed:.0f}% of assessed time, with {100 * observed / total:.0f}% set-time coverage.")
+            elif total:
+                summary.append(f"{label} hip alignment could not be assessed.")
     return summary
+
+
+def _average_observed_alignment(sessions):
+    tracked = [session for session in sessions if session.tracking]
+    if tracked:
+        total_ms = 0
+        aligned_ms = 0
+        for session in tracked:
+            duration = session.tracking.get('form_observed_ms', 0)
+            if duration and session.form_score is not None:
+                total_ms += duration
+                aligned_ms += session.tracking.get('aligned_ms', session.form_score * duration / 100)
+        return 100 * aligned_ms / total_ms if total_ms else None
+    scores = [session.form_score for session in sessions if session.form_score is not None]
+    return sum(scores) / len(scores) if scores else None
 
 
 def _build_live_session_ai_summary(ai_payload):
@@ -245,8 +277,35 @@ def save_live_session(validated_data):
             active_ms = sum(durations.values())
             if active_ms + tracking['untracked_ms'] > tracking['elapsed_ms'] or tracking['form_observed_ms'] > tracking['elapsed_ms']:
                 return {'message': 'Tracked time exceeds the workout clock.'}, 422
+            if 'aligned_ms' in tracking:
+                observed_ms = tracking['form_observed_ms']
+                if tracking['aligned_ms'] > observed_ms:
+                    return {'message': 'Aligned time exceeds observed time.'}, 422
+                validated_data['form_score'] = 100 * tracking['aligned_ms'] / observed_ms if observed_ms else 0
             if total_reps > (tracking['elapsed_ms'] // 220) + 1:
                 return {'message': 'Rep count exceeds the workout clock.'}, 422
+            posture = tracking.get('posture')
+            if posture:
+                # Marshmallow maps the JSON key "pass" to a valid Python field
+                # name. Store the public JSON shape consistently for history.
+                posture['ranges'] = {
+                    rule: {'pass': counts['pass_count'], 'fail': counts['fail'], 'unknown': counts['unknown']}
+                    for rule, counts in posture['ranges'].items()
+                }
+                alignment = posture['alignment'].values()
+                assessed = sum(times['pass_ms'] + times['fail_ms'] for times in alignment)
+                covered = sum(times['pass_ms'] + times['fail_ms'] + times['unknown_ms'] for times in alignment)
+                if covered > tracking['elapsed_ms'] or assessed > tracking['form_observed_ms']:
+                    return {'message': 'Posture assessment exceeds tracked time.'}, 422
+                if 'aligned_ms' in tracking:
+                    if (sum(times['pass_ms'] for times in alignment) > tracking['aligned_ms']
+                            or sum(times['fail_ms'] for times in alignment) > tracking['form_observed_ms'] - tracking['aligned_ms']):
+                        return {'message': 'Posture evidence conflicts with alignment totals.'}, 422
+                if any(counts['pass'] > validated_data.get(rule.replace('_range', '_reps'), 0)
+                       for rule, counts in posture['ranges'].items()):
+                    return {'message': 'Range assessment exceeds completed repetitions.'}, 422
+                if sum(counts['fail'] for counts in posture['ranges'].values()) > tracking['partial_reps']:
+                    return {'message': 'Range assessment exceeds partial repetitions.'}, 422
             try:
                 server_cals = summarize_tracked_energy(user_weight, durations)
             except ValueError as error:
@@ -360,12 +419,13 @@ def save_live_session(validated_data):
         stats.total_reps = (stats.total_reps or 0) + session.total_reps
         stats.total_active_minutes = (stats.total_active_minutes or 0) + session.active_minutes
         
+        average_alignment = None
         if stats.total_sessions > 0:
             stats.avg_calories_per_session = stats.total_calories / stats.total_sessions
             
             all_sessions = LiveWorkoutSession.query.filter_by(user_id=user_id).all()
-            form_scores = [s.form_score for s in all_sessions if not s.tracking or s.tracking.get('form_observed_ms')]
-            stats.avg_form_score = sum(form_scores) / len(form_scores) if form_scores else 0
+            average_alignment = _average_observed_alignment(all_sessions)
+            stats.avg_form_score = average_alignment or 0
         
         if tracking:
             db.session.flush()
@@ -382,7 +442,7 @@ def save_live_session(validated_data):
             return jsonify({
                 'message': 'Session saved successfully',
                 'session': session.to_dict(),
-                'statistics': stats.to_dict(),
+                'statistics': {**stats.to_dict(), 'avg_form_score': average_alignment},
                 'ai_summary': summary,
             }), 201
 
@@ -488,7 +548,7 @@ def save_live_session(validated_data):
         response_data = {
             'message': 'Session saved successfully',
             'session': session.to_dict(),
-            'statistics': stats.to_dict(),
+            'statistics': {**stats.to_dict(), 'avg_form_score': average_alignment},
             'ai_suggestions': ai_suggestion_row.to_dict() if ai_suggestion_row else None,
             'ai_summary': ai_summary,
         }
@@ -551,12 +611,13 @@ def get_statistics():
                 'total_calories': 0,
                 'total_sessions': 0,
                 'total_reps': 0,
-                'avg_form_score': 0
+                'avg_form_score': None
             }
         }), 200
     
+    sessions = LiveWorkoutSession.query.filter_by(user_id=user_id).all()
     return jsonify({
-        'statistics': stats.to_dict()
+        'statistics': {**stats.to_dict(), 'avg_form_score': _average_observed_alignment(sessions)}
     }), 200
 
 @workout_bp.route('/trends/calories', methods=['GET'])
@@ -628,7 +689,7 @@ def compare_sessions():
             'squat_reps': sum(s.squat_reps for s in sessions),
             'pushup_reps': sum(s.pushup_reps for s in sessions),
             'sessions_count': len(sessions),
-            'avg_form_score': sum(s.form_score for s in sessions) / len(sessions) if sessions else 0,
+            'avg_form_score': _average_observed_alignment(sessions),
             'total_minutes': sum(s.active_minutes for s in sessions)
         }
     
@@ -649,11 +710,12 @@ def compare_sessions():
     elif rep_diff < 0:
         suggestions.append(f"Try to increase your rep count. You did {abs(rep_diff)} fewer reps on {date2}.")
     
-    form_diff = stats2['avg_form_score'] - stats1['avg_form_score']
-    if form_diff > 5:
-        suggestions.append("Your form has improved significantly!")
-    elif form_diff < -5:
-        suggestions.append("Focus on maintaining proper form during exercises.")
+    if all(not session.tracking for session in sessions1 + sessions2) and stats1['avg_form_score'] is not None and stats2['avg_form_score'] is not None:
+        form_diff = stats2['avg_form_score'] - stats1['avg_form_score']
+        if form_diff > 5:
+            suggestions.append("Your recorded form score increased.")
+        elif form_diff < -5:
+            suggestions.append("Your recorded form score decreased.")
     
     if not suggestions:
         suggestions.append("Keep up the consistent work!")
@@ -801,7 +863,7 @@ def _generate_session_alerts(user_id, latest_session, recent_sessions):
             if alert:
                 alerts_created.append(alert)
     
-    if len(recent_sessions) >= 3:
+    if len(recent_sessions) >= 3 and all(not session.tracking and session.form_score is not None for session in recent_sessions[:3]):
         form_scores = [s.form_score for s in recent_sessions[:3]]
         form_trend = form_scores[0] - form_scores[2]
         if form_trend < -10:

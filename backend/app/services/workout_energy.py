@@ -14,6 +14,7 @@ FORM_CUES = {
     'steady_torso': 'Practise keeping your shoulders centered over your hips as you switch knees.',
     'straighten_legs': 'Practise keeping your knees softly extended during leg raises.',
     'squat_depth': 'Practise reaching your selected squat depth before returning to standing.',
+    'pushup_depth': 'Practise reaching your selected pushup range before pressing back up.',
     'lunge_chest': 'Practise keeping your chest more upright as you lower into a lunge.',
     'situp_feet': 'Practise keeping your feet on the floor as you lift into a sit-up.',
     'bicycle_reach': 'Practise rotating toward the opposite knee during each bicycle crunch.',
