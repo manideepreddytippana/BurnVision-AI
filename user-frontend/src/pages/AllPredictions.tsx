@@ -174,12 +174,7 @@ export default function AllPredictions(): JSX.Element {
             <div
                 className="fixed inset-0 z-0"
                 style={{
-                    background: `
-                        radial-gradient(ellipse at 20% 30%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
-                        radial-gradient(ellipse at 80% 70%, rgba(236, 72, 153, 0.15) 0%, transparent 50%),
-                        radial-gradient(ellipse at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 60%),
-                        linear-gradient(180deg, hsl(var(--background)) 0%, hsl(var(--background)) 100%)
-                    `
+                    background: 'hsl(var(--background))'
                 }}
             />
 
@@ -192,7 +187,7 @@ export default function AllPredictions(): JSX.Element {
                     className="flex flex-col md:flex-row md:items-center md:justify-between gap-4"
                 >
                     <div>
-                        <h1 className="text-4xl font-bold gradient-text mb-2">All Predictions</h1>
+                        <h1 className="app-page-title text-4xl font-bold gradient-text mb-2">All Predictions</h1>
                         <p className="text-muted-foreground">
                             View all your calorie burn predictions ({total} total)
                         </p>
@@ -202,19 +197,19 @@ export default function AllPredictions(): JSX.Element {
                         <div className="flex items-center gap-1 bg-foreground/5 rounded-lg p-1">
                             <button
                                 onClick={() => setActiveTab('all')}
-                                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${activeTab === 'all' ? 'bg-primary text-white' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${activeTab === 'all' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 All
                             </button>
                             <button
                                 onClick={() => setActiveTab('basic')}
-                                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${activeTab === 'basic' ? 'bg-primary text-white' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${activeTab === 'basic' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 Basic
                             </button>
                             <button
                                 onClick={() => setActiveTab('advanced')}
-                                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${activeTab === 'advanced' ? 'bg-pink-500 text-white' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={`px-3 py-1.5 rounded-md text-sm transition-colors ${activeTab === 'advanced' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                             >
                                 Advanced
                             </button>
@@ -224,7 +219,7 @@ export default function AllPredictions(): JSX.Element {
                             size="icon"
                             disabled={currentPage <= 1}
                             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                            className="hover:bg-purple-500/20 hover:text-purple-400 hover:border-purple-500/50"
+                            className="hover:bg-primary/20 hover:text-accent-foreground hover:border-primary/50"
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </Button>
@@ -236,7 +231,7 @@ export default function AllPredictions(): JSX.Element {
                             size="icon"
                             disabled={currentPage >= totalPages}
                             onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                            className="hover:bg-purple-500/20 hover:text-purple-400 hover:border-purple-500/50"
+                            className="hover:bg-primary/20 hover:text-accent-foreground hover:border-primary/50"
                         >
                             <ArrowRight className="w-4 h-4" />
                         </Button>
@@ -246,14 +241,14 @@ export default function AllPredictions(): JSX.Element {
                 {/* Predictions List */}
                 <div className="space-y-4">
                     {isLoading ? (
-                        <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                        <Card className="glass-card border-border">
                             <CardContent className="py-16 text-center">
                                 <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4" />
                                 <p className="text-muted-foreground">Loading predictions...</p>
                             </CardContent>
                         </Card>
                     ) : predictions.length === 0 ? (
-                        <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                        <Card className="glass-card border-border">
                             <CardContent className="py-16 text-center">
                                 <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
                                     <History className="w-8 h-8 text-primary" />
@@ -280,7 +275,7 @@ export default function AllPredictions(): JSX.Element {
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: index * 0.05 }}
                                     >
-                                        <Card className="glass-card border-foreground/10 backdrop-blur-xl overflow-hidden">
+                                        <Card className="glass-card border-border overflow-hidden">
                                             {/* Collapsed Header */}
                                             <div
                                                 className="p-4 cursor-pointer hover:bg-foreground/5 transition-colors"
@@ -288,8 +283,8 @@ export default function AllPredictions(): JSX.Element {
                                             >
                                                 <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-4">
-                                                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${isAdvanced ? 'bg-gradient-to-br from-pink-500/30 to-amber-500/30' : 'bg-gradient-to-br from-primary/30 to-accent/30'}`}>
-                                                            {isAdvanced ? <Dumbbell className="w-6 h-6 text-pink-500" /> : <Flame className="w-6 h-6 text-primary" />}
+                                                        <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${isAdvanced ? 'bg-training/30' : 'bg-primary/30'}`}>
+                                                            {isAdvanced ? <Dumbbell className="w-6 h-6 text-training" /> : <Flame className="w-6 h-6 text-primary" />}
                                                         </div>
                                                         <div>
                                                             <div className="flex items-center gap-2">
@@ -320,8 +315,8 @@ export default function AllPredictions(): JSX.Element {
                                                     <div className="flex items-center gap-4">
                                                         {/* Type Badge */}
                                                         <div className={`hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium ${isAdvanced
-                                                            ? 'bg-pink-500/20 text-pink-400 border border-pink-500/30'
-                                                            : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                                                            ? 'bg-training/20 text-training border border-training/30'
+                                                            : 'bg-primary/20 text-accent-foreground border border-primary/30'
                                                             }`}>
                                                             {isAdvanced ? <Dumbbell className="w-3 h-3" /> : <Flame className="w-3 h-3" />}
                                                             {isAdvanced ? 'Advanced' : 'Basic'}
@@ -330,7 +325,7 @@ export default function AllPredictions(): JSX.Element {
                                                             <ModelIcon className="w-4 h-4 text-primary" />
                                                             <span className="text-sm">{getModelInfo(prediction.model_type).label}</span>
                                                         </div>
-                                                        <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-green-500/20 text-green-400 text-sm">
+                                                        <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-green-500/20 text-green-700 dark:text-green-400 text-sm">
                                                             <CheckCircle2 className="w-3 h-3" />
                                                             {(prediction.confidence_score * 100).toFixed(1)}%
                                                         </div>
@@ -404,7 +399,7 @@ export default function AllPredictions(): JSX.Element {
                                                                     {!isAdvanced && (
                                                                         <div className="p-3 rounded-lg bg-foreground/5">
                                                                             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                <Scale className="w-3 h-3 text-orange-500" />
+                                                                                <Scale className="w-3 h-3 text-accent-foreground" />
                                                                                 Body Temp
                                                                             </div>
                                                                             <p className="font-medium">{prediction.body_temp}°C</p>
@@ -413,7 +408,7 @@ export default function AllPredictions(): JSX.Element {
                                                                     {isAdvanced && prediction.resting_heart_rate && (
                                                                         <div className="p-3 rounded-lg bg-foreground/5">
                                                                             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                <Heart className="w-3 h-3 text-red-400" />
+                                                                                <Heart className="w-3 h-3 text-red-700 dark:text-red-400" />
                                                                                 Rest HR
                                                                             </div>
                                                                             <p className="font-medium">{prediction.resting_heart_rate} bpm</p>
@@ -424,16 +419,16 @@ export default function AllPredictions(): JSX.Element {
                                                                 {isAdvanced && (
                                                                     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mt-3">
                                                                         {prediction.workout_type && (
-                                                                            <div className="p-3 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                                                                            <div className="p-3 rounded-lg bg-training/5 border border-training/10">
                                                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                    <Dumbbell className="w-3 h-3 text-pink-500" />
+                                                                                    <Dumbbell className="w-3 h-3 text-training" />
                                                                                     Workout Type
                                                                                 </div>
                                                                                 <p className="font-medium">{prediction.workout_type}</p>
                                                                             </div>
                                                                         )}
                                                                         {prediction.exercise_name && (
-                                                                            <div className="p-3 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                                                                            <div className="p-3 rounded-lg bg-training/5 border border-training/10">
                                                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                                                                     <Star className="w-3 h-3 text-amber-500" />
                                                                                     Exercise
@@ -442,7 +437,7 @@ export default function AllPredictions(): JSX.Element {
                                                                             </div>
                                                                         )}
                                                                         {prediction.sets && (
-                                                                            <div className="p-3 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                                                                            <div className="p-3 rounded-lg bg-training/5 border border-training/10">
                                                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                                                                     <Layers className="w-3 h-3" />
                                                                                     Sets × Reps
@@ -451,7 +446,7 @@ export default function AllPredictions(): JSX.Element {
                                                                             </div>
                                                                         )}
                                                                         {prediction.difficulty_level && (
-                                                                            <div className="p-3 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                                                                            <div className="p-3 rounded-lg bg-training/5 border border-training/10">
                                                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                                                                     <Zap className="w-3 h-3 text-yellow-500" />
                                                                                     Difficulty
@@ -460,16 +455,16 @@ export default function AllPredictions(): JSX.Element {
                                                                             </div>
                                                                         )}
                                                                         {prediction.water_intake && (
-                                                                            <div className="p-3 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                                                                            <div className="p-3 rounded-lg bg-training/5 border border-training/10">
                                                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                    <Droplets className="w-3 h-3 text-cyan-500" />
+                                                                                    <Droplets className="w-3 h-3 text-accent-foreground" />
                                                                                     Water
                                                                                 </div>
                                                                                 <p className="font-medium">{prediction.water_intake}L</p>
                                                                             </div>
                                                                         )}
                                                                         {prediction.workout_frequency && (
-                                                                            <div className="p-3 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                                                                            <div className="p-3 rounded-lg bg-training/5 border border-training/10">
                                                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                                                                     <Calendar className="w-3 h-3" />
                                                                                     Frequency
@@ -478,9 +473,9 @@ export default function AllPredictions(): JSX.Element {
                                                                             </div>
                                                                         )}
                                                                         {prediction.experience_level && (
-                                                                            <div className="p-3 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                                                                            <div className="p-3 rounded-lg bg-training/5 border border-training/10">
                                                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                    <Shield className="w-3 h-3 text-purple-500" />
+                                                                                    <Shield className="w-3 h-3 text-accent-foreground" />
                                                                                     Experience
                                                                                 </div>
                                                                                 <p className="font-medium">Level {prediction.experience_level}</p>
@@ -495,13 +490,13 @@ export default function AllPredictions(): JSX.Element {
                                                                 <h4 className="text-sm font-medium text-muted-foreground mb-3">Derived Metrics</h4>
                                                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                                                                     {/* BMI */}
-                                                                    <div className="p-3 rounded-lg bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border border-blue-500/20">
+                                                                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                            <Scale className="w-3 h-3 text-blue-500" />
+                                                                            <Scale className="w-3 h-3 text-accent-foreground" />
                                                                             BMI
                                                                         </div>
                                                                         <p className="text-xl font-bold">{prediction.derived_metrics.bmi}</p>
-                                                                        <p className={`text-xs ${prediction.derived_metrics.bmi_category === 'Normal' ? 'text-green-500' :
+                                                                        <p className={`text-xs ${prediction.derived_metrics.bmi_category === 'Normal' ? 'text-green-700 dark:text-green-400' :
                                                                             prediction.derived_metrics.bmi_category === 'Overweight' ? 'text-yellow-500' : 'text-red-500'
                                                                             }`}>
                                                                             {prediction.derived_metrics.bmi_category}
@@ -509,7 +504,7 @@ export default function AllPredictions(): JSX.Element {
                                                                     </div>
 
                                                                     {/* Heart Rate Zone */}
-                                                                    <div className="p-3 rounded-lg bg-gradient-to-br from-red-500/10 to-pink-500/10 border border-red-500/20">
+                                                                    <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20">
                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                                                             <Heart className="w-3 h-3 text-red-500" />
                                                                             HR Zone
@@ -519,13 +514,13 @@ export default function AllPredictions(): JSX.Element {
                                                                     </div>
 
                                                                     {/* Intensity */}
-                                                                    <div className="p-3 rounded-lg bg-gradient-to-br from-yellow-500/10 to-orange-500/10 border border-yellow-500/20">
+                                                                    <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                                                             <Zap className="w-3 h-3 text-yellow-500" />
                                                                             Intensity
                                                                         </div>
                                                                         <p className={`text-xl font-bold ${prediction.derived_metrics.intensity_level === 'High' ? 'text-red-500' :
-                                                                            prediction.derived_metrics.intensity_level === 'Moderate' ? 'text-yellow-500' : 'text-green-500'
+                                                                            prediction.derived_metrics.intensity_level === 'Moderate' ? 'text-yellow-500' : 'text-green-700 dark:text-green-400'
                                                                             }`}>
                                                                             {prediction.derived_metrics.intensity_level}
                                                                         </p>
@@ -533,15 +528,15 @@ export default function AllPredictions(): JSX.Element {
                                                                     </div>
 
                                                                     {/* Temperature / Recovery */}
-                                                                    <div className="p-3 rounded-lg bg-gradient-to-br from-orange-500/10 to-amber-500/10 border border-orange-500/20">
+                                                                    <div className="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20">
                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                            {isAdvanced ? <Shield className="w-3 h-3 text-cyan-500" /> : <Thermometer className="w-3 h-3 text-orange-500" />}
+                                                                            {isAdvanced ? <Shield className="w-3 h-3 text-accent-foreground" /> : <Thermometer className="w-3 h-3 text-accent-foreground" />}
                                                                             {isAdvanced ? 'Recovery' : 'Temperature'}
                                                                         </div>
                                                                         {isAdvanced ? (
                                                                             <>
-                                                                                <p className="text-xl font-bold text-cyan-400">{prediction.derived_metrics.recovery_score ?? '-'}%</p>
-                                                                                <p className={`text-xs ${prediction.derived_metrics.hydration_status === 'Good' ? 'text-green-500' : 'text-yellow-500'}`}>
+                                                                                <p className="text-xl font-bold text-accent-foreground">{prediction.derived_metrics.recovery_score ?? '-'}%</p>
+                                                                                <p className={`text-xs ${prediction.derived_metrics.hydration_status === 'Good' ? 'text-green-700 dark:text-green-400' : 'text-yellow-500'}`}>
                                                                                     Hydration: {prediction.derived_metrics.hydration_status || '-'}
                                                                                 </p>
                                                                             </>
@@ -559,16 +554,16 @@ export default function AllPredictions(): JSX.Element {
                                                                     </div>
 
                                                                     {/* Fitness Level */}
-                                                                    <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-purple-500/20">
+                                                                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                            <Award className="w-3 h-3 text-purple-500" />
+                                                                            <Award className="w-3 h-3 text-accent-foreground" />
                                                                             Fitness Level
                                                                         </div>
                                                                         {(() => {
                                                                             const fitnessVal = prediction.derived_metrics.fitness_level || prediction.derived_metrics.fitness_label || '-'
                                                                             return (
-                                                                                <p className={`text-xl font-bold ${fitnessVal === 'Advanced' ? 'text-green-500' :
-                                                                                    fitnessVal === 'Intermediate' ? 'text-blue-500' : 'text-yellow-500'
+                                                                                <p className={`text-xl font-bold ${fitnessVal === 'Advanced' ? 'text-green-700 dark:text-green-400' :
+                                                                                    fitnessVal === 'Intermediate' ? 'text-accent-foreground' : 'text-yellow-500'
                                                                                     }`}>
                                                                                     {fitnessVal}
                                                                                 </p>
@@ -580,9 +575,9 @@ export default function AllPredictions(): JSX.Element {
                                                                     </div>
 
                                                                     {/* Demographics */}
-                                                                    <div className="p-3 rounded-lg bg-gradient-to-br from-cyan-500/10 to-teal-500/10 border border-cyan-500/20">
+                                                                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                            <User className="w-3 h-3 text-cyan-500" />
+                                                                            <User className="w-3 h-3 text-accent-foreground" />
                                                                             Demographics
                                                                         </div>
                                                                         <p className="text-sm font-medium">{prediction.derived_metrics.age_group}</p>
@@ -624,12 +619,12 @@ export default function AllPredictions(): JSX.Element {
                                                                     <Target className="w-4 h-4" />
                                                                     Train Split: {(prediction.train_split * 100).toFixed(0)}%
                                                                 </div>
-                                                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/20 text-green-400 text-sm">
+                                                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/20 text-green-700 dark:text-green-400 text-sm">
                                                                     <CheckCircle2 className="w-4 h-4" />
                                                                     Confidence: {(prediction.confidence_score * 100).toFixed(1)}%
                                                                 </div>
                                                                 {prediction.derived_metrics.risk_flag && (
-                                                                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/20 text-red-400 text-sm">
+                                                                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/20 text-red-700 dark:text-red-400 text-sm">
                                                                         <AlertTriangle className="w-4 h-4" />
                                                                         Risk Alert
                                                                     </div>
@@ -653,7 +648,7 @@ export default function AllPredictions(): JSX.Element {
                             variant="outline"
                             disabled={currentPage <= 1}
                             onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                            className="hover:bg-purple-400/20 hover:text-purple-300 hover:border-purple-400/50"
+                            className="hover:bg-primary/20 hover:text-accent-foreground hover:border-primary/50"
                         >
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             Previous
@@ -676,7 +671,7 @@ export default function AllPredictions(): JSX.Element {
                                         variant={currentPage === pageNum ? 'default' : 'outline'}
                                         size="icon"
                                         onClick={() => setCurrentPage(pageNum)}
-                                        className={`hover:bg-purple-400/20 hover:text-purple-300 hover:border-purple-400/50 ${currentPage === pageNum ? 'bg-primary text-primary-foreground hover:bg-primary/90' : ''}`}
+                                        className={`hover:bg-primary/20 hover:text-accent-foreground hover:border-primary/50 ${currentPage === pageNum ? 'bg-primary text-primary-foreground hover:bg-primary/90' : ''}`}
                                     >
                                         {pageNum}
                                     </Button>
@@ -686,7 +681,7 @@ export default function AllPredictions(): JSX.Element {
                         <Button
                             variant="outline"
                             disabled={currentPage >= totalPages}
-                            className="hover:bg-purple-400/20 hover:text-purple-300 hover:border-purple-400/50"
+                            className="hover:bg-primary/20 hover:text-accent-foreground hover:border-primary/50"
                             onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                         >
                             Next

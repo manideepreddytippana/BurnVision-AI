@@ -510,7 +510,7 @@ export default function Insights(): JSX.Element {
         <div className="space-y-6">
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="w-full text-center md:text-left">
-                    <h1 className="text-2xl md:text-3xl font-bold flex items-center justify-center md:justify-start gap-2 md:gap-3">
+                    <h1 className="app-page-title text-2xl md:text-3xl font-bold flex items-center justify-center md:justify-start gap-2 md:gap-3">
                         <Lightbulb className="w-6 h-6 md:w-8 md:h-8 text-primary" />
                         AI Insights
                     </h1>
@@ -532,7 +532,7 @@ export default function Insights(): JSX.Element {
                     className="gap-2 group hover:text-foreground w-full md:w-auto"
                 >
                     {refreshing ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-purple-500" />
+                        <Loader2 className="w-4 h-4 animate-spin text-accent-foreground" />
                     ) : (
                         <RefreshCw className="w-4 h-4 group-hover:text-foreground" />
                     )}
@@ -580,8 +580,8 @@ export default function Insights(): JSX.Element {
                                     transition={{ delay: index * 0.05 }}
                                     className="space-y-4"
                                 >
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl overflow-hidden">
-                                        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-accent/20 opacity-50" />
+                                    <Card className="glass-card border-border overflow-hidden">
+                                        <div className="absolute inset-0 bg-primary/20 opacity-50" />
                                         <CardContent className="relative p-6 sm:p-8 text-center">
                                             <h2 className="text-lg text-muted-foreground mb-2">Predicted Calories Burned</h2>
                                             <div className="text-5xl sm:text-6xl font-bold gradient-text mb-2">
@@ -590,7 +590,7 @@ export default function Insights(): JSX.Element {
                                             <p className="text-lg text-muted-foreground mb-4">kcal</p>
                                             <div className="flex flex-wrap items-center justify-center gap-3">
                                                 <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-foreground/10">
-                                                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                                                    <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400" />
                                                     <span>Confidence: {((main.confidence_score || 0) * 100).toFixed(1)}%</span>
                                                 </div>
                                                 <div className="px-4 py-2 rounded-full bg-foreground/10">
@@ -655,13 +655,13 @@ export default function Insights(): JSX.Element {
                                                     title="Behavioral Anomalies"
                                                     icon={Brain}
                                                     items={aiInsights.structured.behavioral_anomalies}
-                                                    accentClass="text-amber-400"
+                                                    accentClass="text-amber-800 dark:text-amber-400"
                                                 />
                                                 <AIInsightCard
                                                     title="Overtraining Detection"
                                                     icon={Flame}
                                                     items={aiInsights.structured.overtraining_detection}
-                                                    accentClass="text-orange-400"
+                                                    accentClass="text-accent-foreground"
                                                 />
                                                 <AIInsightCard
                                                     title="Nutrition Recommendations"
@@ -673,7 +673,7 @@ export default function Insights(): JSX.Element {
                                                     title="Hydration Tracking"
                                                     icon={Droplets}
                                                     items={aiInsights.structured.hydration_tracking}
-                                                    accentClass="text-cyan-400"
+                                                    accentClass="text-accent-foreground"
                                                 />
                                                 <AIInsightCard
                                                     title="Progress Tracking"
@@ -685,9 +685,9 @@ export default function Insights(): JSX.Element {
                                                     title="Smart Recommendation Engine"
                                                     icon={Sparkles}
                                                     items={aiInsights.structured.smart_recommendation_engine}
-                                                    accentClass="text-violet-400"
+                                                    accentClass="text-accent-foreground"
                                                 />
-                                                <Card className="glass-card border-foreground/10 backdrop-blur-xl h-full">
+                                                <Card className="glass-card border-border h-full">
                                                     <CardHeader className="pb-3">
                                                         <CardTitle className="text-base flex items-center gap-2">
                                                             <Lightbulb className="w-4 h-4 text-primary" />
@@ -801,7 +801,7 @@ export default function Insights(): JSX.Element {
 
                                         {/* Improvement Suggestions */}
                                         {pred.suggestions.length > 0 && (
-                                            <div className="p-3 rounded-lg bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/20">
+                                            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <Sparkles className="w-4 h-4 text-primary" />
                                                     <span className="text-sm font-medium text-primary">Suggestions to Improve</span>

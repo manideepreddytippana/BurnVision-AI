@@ -65,10 +65,10 @@ export default function Profile(): JSX.Element {
     }
 
     const getBMICategory = (bmi: number): { label: string; color: string } => {
-        if (bmi < 18.5) return { label: 'Underweight', color: 'text-blue-400' }
-        if (bmi < 25) return { label: 'Normal', color: 'text-green-400' }
+        if (bmi < 18.5) return { label: 'Underweight', color: 'text-accent-foreground' }
+        if (bmi < 25) return { label: 'Normal', color: 'text-green-800 dark:text-green-400' }
         if (bmi < 30) return { label: 'Overweight', color: 'text-yellow-400' }
-        return { label: 'Obese', color: 'text-red-400' }
+        return { label: 'Obese', color: 'text-red-700 dark:text-red-400' }
     }
 
     const handleSaveChanges = async () => {
@@ -107,7 +107,7 @@ export default function Profile(): JSX.Element {
     return (
         <div className="space-y-6">
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-                <h1 className="text-3xl font-bold flex items-center gap-3">
+                <h1 className="app-page-title text-3xl font-bold flex items-center gap-3">
                     <User className="w-8 h-8 text-primary" />
                     Profile Settings
                 </h1>
@@ -223,7 +223,7 @@ export default function Profile(): JSX.Element {
                             </div>
 
                             {error && (
-                                <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-red-400">
+                                <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-red-700 dark:text-red-400">
                                     <AlertCircle className="w-5 h-5" />
                                     {error}
                                 </div>
@@ -286,7 +286,7 @@ export default function Profile(): JSX.Element {
                                     <span className="text-xs text-muted-foreground">BMI</span>
                                 </div>
                             </div>
-                            <Badge className={`mt-4 ${bmiCategory.color === 'text-green-400' ? 'bg-green-500/20' : bmiCategory.color === 'text-yellow-400' ? 'bg-yellow-500/20' : bmiCategory.color === 'text-blue-400' ? 'bg-blue-500/20' : 'bg-red-500/20'}`}>
+                            <Badge className={`mt-4 ${bmiCategory.color === 'text-green-800 dark:text-green-400' ? 'bg-green-500/20' : bmiCategory.color === 'text-yellow-400' ? 'bg-yellow-500/20' : bmiCategory.color === 'text-accent-foreground' ? 'bg-primary/20' : 'bg-red-500/20'}`}>
                                 <span className={bmiCategory.color}>{bmiCategory.label}</span>
                             </Badge>
                             <div className="mt-4 text-sm text-muted-foreground space-y-1 w-full">

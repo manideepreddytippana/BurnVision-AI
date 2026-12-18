@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { useRoomSocket } from '../contexts/RoomRealtimeContext'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
@@ -16,6 +18,7 @@ interface SessionData {
     pushup_calories: number;
     total_reps: number;
     form_score: number;
+    tracking?: { form_observed_ms?: number } | null;
     active_minutes: number;
     exercises_done: string;
 }
@@ -29,6 +32,7 @@ interface Alert {
     is_read: boolean;
     created_at: string;
     title?: string;
+    room_id?: number | null;
 }
 
 interface CoachRecommendation {
@@ -40,6 +44,7 @@ interface CoachRecommendation {
 }
 
 export default function Alerts(): JSX.Element {
+    const socket = useRoomSocket()
     const [alerts, setAlerts] = useState<Alert[]>([])
     const [recommendations, setRecommendations] = useState<CoachRecommendation[]>([])
     const [filter, setFilter] = useState<'all' | 'unread' | 'critical'>('all')
@@ -51,6 +56,14 @@ export default function Alerts(): JSX.Element {
         fetchAlerts()
         generateRecommendations()
     }, [])
+
+    useEffect(() => {
+        const updateAlerts = () => {
+            void api.get('/alerts').then(({ data }) => setAlerts(data.alerts || [])).catch(() => {})
+        }
+        socket.on('rooms:opened', updateAlerts)
+        return () => { socket.off('rooms:opened', updateAlerts) }
+    }, [socket])
 
     const fetchAlerts = async () => {
         try {
@@ -97,6 +110,7 @@ export default function Alerts(): JSX.Element {
 
     const getAlertTitle = (alertType: string, severity: string): string => {
         const titles: Record<string, string> = {
+            'workout_room': 'Workout room open',
             'overtraining': '⚠️ Overtraining Warning',
             'fatigue': severity === 'warning' ? '📉 Lower Than Usual' : '😴 Fatigue Detected',
             'injury_risk': '🚨 Low Form Score Alert',
@@ -118,7 +132,6 @@ export default function Alerts(): JSX.Element {
         const recentSessions = sessions.slice(0, 7)
 
         const avgCalories = recentSessions.reduce((sum, s) => sum + s.total_calories, 0) / recentSessions.length
-        const avgFormScore = recentSessions.reduce((sum, s) => sum + s.form_score, 0) / recentSessions.length
 
         const sessionDates = sessions.slice(0, 5).map(s => new Date(s.session_date).toDateString())
         const uniqueDates = new Set(sessionDates)
@@ -132,7 +145,7 @@ export default function Alerts(): JSX.Element {
             })
         }
 
-        if (sessions.length >= 3) {
+        if (sessions.length >= 3 && sessions.slice(0, 3).every(session => !session.tracking)) {
             const recentFormScores = sessions.slice(0, 3).map(s => s.form_score)
             const formScoreTrend = recentFormScores[0] - recentFormScores[2]
             if (formScoreTrend < -10) {
@@ -144,16 +157,6 @@ export default function Alerts(): JSX.Element {
                     is_read: false
                 })
             }
-        }
-
-        if (latestSession.form_score < 60) {
-            generatedAlerts.push({
-                alert_type: 'injury_risk',
-                severity: 'critical',
-                message: `Your last workout had a form score of ${latestSession.form_score.toFixed(1)}%, which increases injury risk.`,
-                suggestion: 'Review exercise tutorials and focus on form over reps. Consider reducing intensity.',
-                is_read: false
-            })
         }
 
         const maxCalories = Math.max(...sessions.map(s => s.total_calories))
@@ -244,7 +247,8 @@ export default function Alerts(): JSX.Element {
 
         const latestSession = sessions[0]
         const avgCalories = sessions.reduce((sum, s) => sum + s.total_calories, 0) / sessions.length
-        const avgFormScore = sessions.reduce((sum, s) => sum + s.form_score, 0) / sessions.length
+        const legacyFormSessions = sessions.filter(session => !session.tracking)
+        const avgFormScore = legacyFormSessions.length ? legacyFormSessions.reduce((sum, s) => sum + s.form_score, 0) / legacyFormSessions.length : null
         const avgDuration = sessions.reduce((sum, s) => sum + s.active_minutes, 0) / sessions.length
         const totalSquatReps = sessions.reduce((sum, s) => sum + s.squat_reps, 0)
         const totalPushupReps = sessions.reduce((sum, s) => sum + s.pushup_reps, 0)
@@ -284,7 +288,7 @@ export default function Alerts(): JSX.Element {
         }
 
         // Form focus recommendation
-        if (avgFormScore < 75) {
+        if (avgFormScore !== null && avgFormScore < 75) {
             generatedRecs.push({
                 id: recId++,
                 type: 'form',
@@ -292,7 +296,7 @@ export default function Alerts(): JSX.Element {
                 description: `Your average form score is ${avgFormScore.toFixed(1)}%. Prioritize form over speed for better results.`,
                 icon: Target
             })
-        } else if (avgFormScore >= 90) {
+        } else if (avgFormScore !== null && avgFormScore >= 90) {
             generatedRecs.push({
                 id: recId++,
                 type: 'form',
@@ -392,8 +396,8 @@ export default function Alerts(): JSX.Element {
         switch (severity) {
             case 'critical': return <AlertTriangle className="w-5 h-5 text-red-500" />
             case 'warning': return <AlertTriangle className="w-5 h-5 text-yellow-500" />
-            case 'success': return <Activity className="w-5 h-5 text-green-500" />
-            default: return <Info className="w-5 h-5 text-blue-500" />
+            case 'success': return <Activity className="w-5 h-5 text-green-700 dark:text-green-400" />
+            default: return <Info className="w-5 h-5 text-accent-foreground" />
         }
     }
 
@@ -450,7 +454,7 @@ export default function Alerts(): JSX.Element {
         <div className="space-y-6">
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="w-full text-center md:text-left">
-                    <h1 className="text-2xl md:text-3xl font-bold flex items-center justify-center md:justify-start gap-2 md:gap-3">
+                    <h1 className="app-page-title text-2xl md:text-3xl font-bold flex items-center justify-center md:justify-start gap-2 md:gap-3">
                         <Bell className="w-6 h-6 md:w-8 md:h-8 text-primary" />
                         Alerts & Recommendations
                         {unreadCount > 0 && (
@@ -483,10 +487,10 @@ export default function Alerts(): JSX.Element {
                             setRefreshing(false)
                         }}
                         disabled={refreshing}
-                        className="gap-2 group hover:bg-violet-600 hover:text-white w-full md:w-auto hover:border-violet-600"
+                        className="gap-2 group hover:bg-primary hover:text-primary-foreground w-full md:w-auto hover:border-primary"
                     >
                         {refreshing ? (
-                            <Loader2 className="w-4 h-4 animate-spin text-purple-500 group-hover:text-white" />
+                            <Loader2 className="w-4 h-4 animate-spin text-accent-foreground group-hover:text-white" />
                         ) : (
                             <RefreshCw className="w-4 h-4 group-hover:text-white" />
                         )}
@@ -531,7 +535,7 @@ export default function Alerts(): JSX.Element {
                                                     <div className="flex items-center gap-1">
                                                         {!alert.is_read && (
                                                             <Button variant="ghost" size="icon" onClick={() => markAsRead(alert.id)} className="hover:bg-green-500/20">
-                                                                <Check className="w-4 h-4 text-green-500" />
+                                                                <Check className="w-4 h-4 text-green-700 dark:text-green-400" />
                                                             </Button>
                                                         )}
                                                         <Button variant="ghost" size="icon" onClick={() => dismissAlert(alert.id)} className="hover:bg-red-500/20">
@@ -539,6 +543,11 @@ export default function Alerts(): JSX.Element {
                                                         </Button>
                                                     </div>
                                                 </div>
+                                                {alert.room_id != null && (
+                                                    <Button asChild variant="outline" size="sm" className="mt-3">
+                                                        <Link to={`/rooms/${alert.room_id}`}>Join room</Link>
+                                                    </Button>
+                                                )}
                                                 <p className="text-xs text-muted-foreground mt-2">{getTimeAgo(alert.created_at)}</p>
                                             </div>
                                         </div>

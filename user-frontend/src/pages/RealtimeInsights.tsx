@@ -17,6 +17,7 @@ interface SessionData {
     form_score?: number
     consistency?: number
     cadence?: number
+    tracking?: { form_observed_ms?: number } | null
     [key: string]: unknown
 }
 
@@ -100,12 +101,12 @@ export default function RealtimeInsights(): JSX.Element {
                 className="flex flex-col md:flex-row items-center justify-between gap-4"
             >
                 <div className="w-full text-center md:text-left">
-                    <h1 className="text-2xl md:text-3xl font-bold flex items-center justify-center md:justify-start gap-2 md:gap-3">
+                    <h1 className="app-page-title text-2xl md:text-3xl font-bold flex items-center justify-center md:justify-start gap-2 md:gap-3">
                         <Activity className="w-6 h-6 md:w-8 md:h-8 text-primary" />
                         Realtime Insights
                     </h1>
                     <p className="text-muted-foreground text-sm md:text-base mt-1 md:mt-0">
-                        All camera workout sessions with AI suggestions from backend.
+                        Review saved camera workouts and coaching feedback.
                     </p>
                 </div>
                 <Button
@@ -131,7 +132,7 @@ export default function RealtimeInsights(): JSX.Element {
                 <Card className="glass-card">
                     <CardHeader>
                         <CardTitle>No realtime insights yet</CardTitle>
-                        <CardDescription>Save a live workout session to generate AI suggestions.</CardDescription>
+                        <CardDescription>Save a live workout to see your session and feedback here.</CardDescription>
                     </CardHeader>
                 </Card>
             ) : (
@@ -150,16 +151,16 @@ export default function RealtimeInsights(): JSX.Element {
                                 transition={{ delay: index * 0.04 }}
                                 className="space-y-4"
                             >
-                                <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                <Card className="glass-card border-border">
                                     <CardHeader>
                                         <CardTitle className="flex flex-wrap items-center gap-2">
-                                            <Flame className="w-5 h-5 text-orange-500" />
+                                            <Flame className="w-5 h-5 text-accent-foreground" />
                                             Session #{item.live_workout_session_id}
                                             <Badge variant="outline">{String(session.exercises_done || 'mixed')}</Badge>
                                         </CardTitle>
                                         <CardDescription className="flex flex-wrap gap-3 items-center">
                                             {createdAt && <span>{new Date(String(createdAt)).toLocaleString()}</span>}
-                                            <span>Total: {Number(session.total_calories || 0).toFixed(1)} cal</span>
+                                            <span>{Number(session.total_calories || 0).toFixed(1)} estimated kcal</span>
                                             <span>Reps: {Number(session.total_reps || 0)}</span>
                                             <span>Minutes: {Number(session.active_minutes || 0).toFixed(1)}</span>
                                             {item.calorie_prediction_explanation_id ? (
@@ -172,8 +173,8 @@ export default function RealtimeInsights(): JSX.Element {
                                     <CardContent className="space-y-4">
                                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                             <div className="p-3 rounded-lg bg-secondary/30 border border-border">
-                                                <p className="text-xs text-muted-foreground uppercase">Form Score</p>
-                                                <p className="text-lg font-bold">{Number(session.form_score || 0).toFixed(0)}%</p>
+                                                <p className="text-xs text-muted-foreground uppercase">Observed alignment</p>
+                                                <p className="text-lg font-bold">{session.tracking && !session.tracking.form_observed_ms ? 'Unassessed' : `${Number(session.form_score || 0).toFixed(0)}%`}</p>
                                             </div>
                                             <div className="p-3 rounded-lg bg-secondary/30 border border-border">
                                                 <p className="text-xs text-muted-foreground uppercase">Consistency</p>
@@ -209,13 +210,13 @@ export default function RealtimeInsights(): JSX.Element {
 
                                             <div className="p-3 rounded-lg bg-secondary/20 border border-border">
                                                 <p className="text-sm font-medium mb-2 flex items-center gap-2">
-                                                    <Flame className="w-4 h-4 text-orange-500" /> Calorie Breakdown
+                                                    <Flame className="w-4 h-4 text-accent-foreground" /> Calorie Breakdown
                                                 </p>
                                                 <div className="space-y-1">
                                                     {calories.length > 0 ? calories.map((field) => (
                                                         <div key={`cal-${item.id}-${field.key}`} className="flex justify-between text-sm">
                                                             <span className="text-muted-foreground">{field.label}</span>
-                                                            <span>{Number(session[field.key] || 0).toFixed(2)} cal</span>
+                                                            <span>{Number(session[field.key] || 0).toFixed(2)} kcal</span>
                                                         </div>
                                                     )) : <p className="text-sm text-muted-foreground">No calorie components recorded.</p>}
                                                 </div>
@@ -224,7 +225,7 @@ export default function RealtimeInsights(): JSX.Element {
 
                                         <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                             <p className="text-sm font-medium mb-2 flex items-center gap-2 text-primary">
-                                                <Sparkles className="w-4 h-4" /> AI Suggestions
+                                                <Sparkles className="w-4 h-4" /> Coaching feedback
                                             </p>
                                             {item.summary_points && item.summary_points.length > 0 ? (
                                                 <ul className="space-y-1">
@@ -236,7 +237,7 @@ export default function RealtimeInsights(): JSX.Element {
                                                     ))}
                                                 </ul>
                                             ) : (
-                                                <p className="text-sm text-muted-foreground">No AI summary points available for this session.</p>
+                                                <p className="text-sm text-muted-foreground">No coaching feedback was recorded for this session.</p>
                                             )}
                                         </div>
                                     </CardContent>

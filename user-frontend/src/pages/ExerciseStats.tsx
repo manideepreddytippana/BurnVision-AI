@@ -28,6 +28,7 @@ interface SessionData {
     bicycle_crunch_reps: number;
     total_reps: number;
     form_score: number;
+    tracking?: { form_observed_ms?: number; aligned_ms?: number } | null;
     active_minutes: number;
     exercises_done: string;
     squat_calories: number;
@@ -49,7 +50,7 @@ interface StatsSummary {
     total_reps: number;
     total_squat_reps: number;
     total_pushup_reps: number;
-    avg_form_score: number;
+    avg_form_score: number | null;
 }
 
 interface TrendData {
@@ -65,15 +66,34 @@ interface CompareData {
         squat_reps: number;
         pushup_reps: number;
         sessions_count: number;
-        avg_form_score: number;
+        avg_form_score: number | null;
         total_minutes: number;
     };
     sessions: SessionData[];
 }
 
+function formatAlignment(score: number | null | undefined) {
+    return score == null ? 'Unassessed' : score.toFixed(0) + '%'
+}
+
+function sessionAlignment(session: SessionData) {
+    return session.tracking && !session.tracking.form_observed_ms ? null : session.form_score
+}
+
+function averageAlignment(sessions: SessionData[]) {
+    const tracked = sessions.filter(session => session.tracking)
+    if (tracked.length) {
+        const observedMs = tracked.reduce((total, session) => total + (session.tracking?.form_observed_ms ?? 0), 0)
+        const alignedMs = tracked.reduce((total, session) => total +
+            (session.tracking?.aligned_ms ?? (session.tracking?.form_observed_ms ?? 0) * session.form_score / 100), 0)
+        return observedMs ? 100 * alignedMs / observedMs : null
+    }
+    return sessions.length ? sessions.reduce((total, session) => total + session.form_score, 0) / sessions.length : null
+}
+
 export default function ExerciseStats(): JSX.Element {
     const [sessions, setSessions] = useState<SessionData[]>([])
-    const [stats, setStats] = useState<StatsSummary>({ total_calories: 0, total_sessions: 0, total_reps: 0, total_squat_reps: 0, total_pushup_reps: 0, avg_form_score: 0 })
+    const [stats, setStats] = useState<StatsSummary>({ total_calories: 0, total_sessions: 0, total_reps: 0, total_squat_reps: 0, total_pushup_reps: 0, avg_form_score: null })
     const [trends, setTrends] = useState<TrendData[]>([])
     const [activeTab, setActiveTab] = useState('list')
     const [loading, setLoading] = useState(true)
@@ -104,7 +124,7 @@ export default function ExerciseStats(): JSX.Element {
 
             // Fetch statistics
             const statsRes = await api.get('/workout/statistics')
-            setStats(statsRes.data.statistics || { total_calories: 0, total_sessions: 0, total_reps: 0, total_squat_reps: 0, total_pushup_reps: 0, avg_form_score: 0 })
+            setStats(statsRes.data.statistics || { total_calories: 0, total_sessions: 0, total_reps: 0, total_squat_reps: 0, total_pushup_reps: 0, avg_form_score: null })
 
             // Fetch trends for last 30 days
             const trendsRes = await api.get('/workout/trends/calories?days=30')
@@ -202,7 +222,7 @@ export default function ExerciseStats(): JSX.Element {
             ['Total Calories', `${session.total_calories.toFixed(1)} kcal`],
             ['Duration', `${session.active_minutes.toFixed(1)} minutes`],
             ['Total Reps', `${session.total_reps}`],
-            ['Form Score', `${session.form_score.toFixed(0)}%`],
+            ['Observed alignment', formatAlignment(sessionAlignment(session))],
             ['Exercises', session.exercises_done || 'Mixed Workout']
         ]
 
@@ -320,7 +340,7 @@ export default function ExerciseStats(): JSX.Element {
         const totalReps = filteredExportSessions.reduce((sum, s) => sum + s.total_reps, 0)
         const totalSquatReps = filteredExportSessions.reduce((sum, s) => sum + s.squat_reps, 0)
         const totalPushupReps = filteredExportSessions.reduce((sum, s) => sum + s.pushup_reps, 0)
-        const avgFormScore = filteredExportSessions.reduce((sum, s) => sum + s.form_score, 0) / filteredExportSessions.length
+        const avgFormScore = averageAlignment(filteredExportSessions)
         const totalMinutes = filteredExportSessions.reduce((sum, s) => sum + s.active_minutes, 0)
 
         doc.setFontSize(12)
@@ -340,7 +360,7 @@ export default function ExerciseStats(): JSX.Element {
         // Right column
         doc.text(`Total Reps: ${totalReps}`, 110, 115)
         doc.text(`Squats: ${totalSquatReps} | Pushups: ${totalPushupReps}`, 110, 125)
-        doc.text(`Average Form Score: ${avgFormScore.toFixed(0)}%`, 110, 135)
+        doc.text(`Observed alignment: ${formatAlignment(avgFormScore)}`, 110, 135)
 
         // Table of Contents
         doc.setFontSize(14)
@@ -362,7 +382,7 @@ export default function ExerciseStats(): JSX.Element {
                 weekday: 'short',
                 month: 'short',
                 day: 'numeric'
-            })} - ${session.total_calories.toFixed(1)} kcal, ${session.total_reps} reps, ${session.form_score.toFixed(0)}% form`, 25, tocY)
+            })} - ${session.total_calories.toFixed(1)} kcal, ${session.total_reps} reps, ${formatAlignment(sessionAlignment(session))} alignment`, 25, tocY)
             tocY += 8
         })
 
@@ -420,7 +440,7 @@ export default function ExerciseStats(): JSX.Element {
                 ['Total Calories', `${session.total_calories.toFixed(1)} kcal`],
                 ['Duration', `${session.active_minutes.toFixed(1)} minutes`],
                 ['Total Reps', `${session.total_reps}`],
-                ['Form Score', `${session.form_score.toFixed(0)}%`],
+                ['Observed alignment', formatAlignment(sessionAlignment(session))],
                 ['Exercises', session.exercises_done || 'Mixed Workout']
             ]
 
@@ -573,7 +593,7 @@ export default function ExerciseStats(): JSX.Element {
         <div className="space-y-6">
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold flex items-center gap-3">
+                    <h1 className="app-page-title text-3xl font-bold flex items-center gap-3">
                         <BarChart3 className="w-8 h-8 text-primary" />
                         Exercise Statistics
                     </h1>
@@ -594,7 +614,7 @@ export default function ExerciseStats(): JSX.Element {
                 <Card className="stat-card">
                     <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                            <Flame className="w-8 h-8 text-orange-500" />
+                            <Flame className="w-8 h-8 text-accent-foreground" />
                             <div>
                                 <p className="text-base text-muted-foreground">Total Calories</p>
                                 <p className="text-2xl font-bold">{stats.total_calories.toFixed(1)}</p>
@@ -605,7 +625,7 @@ export default function ExerciseStats(): JSX.Element {
                 <Card className="stat-card">
                     <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                            <Activity className="w-8 h-8 text-blue-500" />
+                            <Activity className="w-8 h-8 text-accent-foreground" />
                             <div>
                                 <p className="text-base text-muted-foreground">Total Workouts</p>
                                 <p className="text-2xl font-bold">{stats.total_sessions}</p>
@@ -616,7 +636,7 @@ export default function ExerciseStats(): JSX.Element {
                 <Card className="stat-card">
                     <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                            <Target className="w-8 h-8 text-purple-500" />
+                            <Target className="w-8 h-8 text-accent-foreground" />
                             <div>
                                 <p className="text-base text-muted-foreground">Total Reps</p>
                                 <p className="text-2xl font-bold">{stats.total_reps}</p>
@@ -628,10 +648,10 @@ export default function ExerciseStats(): JSX.Element {
                 <Card className="stat-card">
                     <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                            <TrendingUp className="w-8 h-8 text-green-500" />
+                            <TrendingUp className="w-8 h-8 text-green-700 dark:text-green-400" />
                             <div>
-                                <p className="text-base text-muted-foreground">Avg Form</p>
-                                <p className="text-2xl font-bold">{stats.avg_form_score.toFixed(0)}%</p>
+                                <p className="text-base text-muted-foreground">Observed alignment</p>
+                                <p className="text-2xl font-bold">{formatAlignment(stats.avg_form_score)}</p>
                             </div>
                         </div>
                     </CardContent>
@@ -672,7 +692,7 @@ export default function ExerciseStats(): JSX.Element {
                                                 initial={{ opacity: 0, y: 20 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 transition={{ delay: index * 0.03 }}
-                                                className="rounded-xl border border-border bg-secondary/30 overflow-hidden"
+                                                className="rounded-lg border border-border bg-secondary/30 overflow-hidden"
                                             >
                                                 {/* Collapsed Header - Clickable */}
                                                 <div
@@ -681,7 +701,7 @@ export default function ExerciseStats(): JSX.Element {
                                                 >
                                                     <div className="flex items-center justify-between">
                                                         <div className="flex items-center gap-4">
-                                                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/30 to-accent/30 flex items-center justify-center">
+                                                            <div className="w-12 h-12 rounded-lg bg-primary/30 flex items-center justify-center">
                                                                 <Dumbbell className="w-6 h-6 text-primary" />
                                                             </div>
                                                             <div>
@@ -723,7 +743,7 @@ export default function ExerciseStats(): JSX.Element {
                                                                     </Badge>
                                                                 )}
                                                                 {session.lunge_reps > 0 && (
-                                                                    <Badge className="gap-1 bg-purple-500/20 text-purple-400 border-purple-500/30">
+                                                                    <Badge className="gap-1 bg-primary/20 text-accent-foreground border-primary/30">
                                                                         <Target className="w-3 h-3" />
                                                                         {session.lunge_reps} lunges
                                                                     </Badge>
@@ -735,32 +755,32 @@ export default function ExerciseStats(): JSX.Element {
                                                                     </Badge>
                                                                 )}
                                                                 {session.high_knee_reps > 0 && (
-                                                                    <Badge className="gap-1 bg-orange-500/20 text-orange-400 border-orange-500/30">
+                                                                    <Badge className="gap-1 bg-orange-500/20 text-accent-foreground border-orange-500/30">
                                                                         <Target className="w-3 h-3" />
                                                                         {session.high_knee_reps} HK
                                                                     </Badge>
                                                                 )}
                                                                 {session.burpee_reps > 0 && (
-                                                                    <Badge className="gap-1 bg-red-500/20 text-red-400 border-red-500/30">
+                                                                    <Badge className="gap-1 bg-red-500/20 text-red-700 dark:text-red-400 border-red-500/30">
                                                                         <Zap className="w-3 h-3" />
                                                                         {session.burpee_reps} burpees
                                                                     </Badge>
                                                                 )}
                                                                 {session.plank_seconds > 0 && (
-                                                                    <Badge className="gap-1 bg-cyan-500/20 text-cyan-400 border-cyan-500/30">
+                                                                    <Badge className="gap-1 bg-primary/20 text-accent-foreground border-primary/30">
                                                                         <Timer className="w-3 h-3" />
                                                                         {session.plank_seconds.toFixed(0)}s plank
                                                                     </Badge>
                                                                 )}
 
                                                                 {session.situp_reps > 0 && (
-                                                                    <Badge className="gap-1 bg-indigo-500/20 text-indigo-400 border-indigo-500/30">
+                                                                    <Badge className="gap-1 bg-primary/20 text-accent-foreground border-primary/30">
                                                                         <Target className="w-3 h-3" />
                                                                         {session.situp_reps} sit-ups
                                                                     </Badge>
                                                                 )}
                                                                 {session.leg_raise_reps > 0 && (
-                                                                    <Badge className="gap-1 bg-pink-500/20 text-pink-400 border-pink-500/30">
+                                                                    <Badge className="gap-1 bg-training/20 text-training border-training/30">
                                                                         <Target className="w-3 h-3" />
                                                                         {session.leg_raise_reps} LR
                                                                     </Badge>
@@ -772,9 +792,9 @@ export default function ExerciseStats(): JSX.Element {
                                                                     </Badge>
                                                                 )}
                                                             </div>
-                                                            <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-green-500/20 text-green-400 text-sm">
+                                                            <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-green-500/20 text-green-700 dark:text-green-400 text-sm">
                                                                 <CheckCircle2 className="w-3 h-3" />
-                                                                {session.form_score.toFixed(0)}%
+                                                                {formatAlignment(sessionAlignment(session))}
                                                             </div>
                                                             <motion.div
                                                                 animate={{ rotate: isExpanded ? 180 : 0 }}
@@ -801,44 +821,44 @@ export default function ExerciseStats(): JSX.Element {
                                                                 <div>
                                                                     <h4 className="text-sm font-medium text-muted-foreground mb-3">Session Overview</h4>
                                                                     <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                                                                        <div className="p-3 rounded-lg bg-gradient-to-br from-orange-500/10 to-amber-500/10 border border-orange-500/20">
+                                                                        <div className="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20">
                                                                             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                <Flame className="w-3 h-3 text-orange-500" />
+                                                                                <Flame className="w-3 h-3 text-accent-foreground" />
                                                                                 Total Calories
                                                                             </div>
-                                                                            <p className="text-xl font-bold text-orange-400">{session.total_calories.toFixed(1)}</p>
+                                                                            <p className="text-xl font-bold text-accent-foreground">{session.total_calories.toFixed(1)}</p>
                                                                             <p className="text-xs text-muted-foreground">kcal burned</p>
                                                                         </div>
-                                                                        <div className="p-3 rounded-lg bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border border-blue-500/20">
+                                                                        <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                                                             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                <Clock className="w-3 h-3 text-blue-500" />
+                                                                                <Clock className="w-3 h-3 text-accent-foreground" />
                                                                                 Duration
                                                                             </div>
-                                                                            <p className="text-xl font-bold text-blue-400">{session.active_minutes.toFixed(1)}</p>
+                                                                            <p className="text-xl font-bold text-accent-foreground">{session.active_minutes.toFixed(1)}</p>
                                                                             <p className="text-xs text-muted-foreground">minutes</p>
                                                                         </div>
-                                                                        <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-purple-500/20">
+                                                                        <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                                                             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                <Target className="w-3 h-3 text-purple-500" />
+                                                                                <Target className="w-3 h-3 text-accent-foreground" />
                                                                                 Total Reps
                                                                             </div>
-                                                                            <p className="text-xl font-bold text-purple-400">{session.total_reps}</p>
+                                                                            <p className="text-xl font-bold text-accent-foreground">{session.total_reps}</p>
                                                                             <p className="text-xs text-muted-foreground">repetitions</p>
                                                                         </div>
-                                                                        <div className="p-3 rounded-lg bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20">
+                                                                        <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
                                                                             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                <Award className="w-3 h-3 text-green-500" />
-                                                                                Form Score
+                                                                                <Award className="w-3 h-3 text-green-700 dark:text-green-400" />
+                                                                                Observed alignment
                                                                             </div>
-                                                                            <p className="text-xl font-bold text-green-400">{session.form_score.toFixed(0)}%</p>
+                                                                            <p className="text-xl font-bold text-green-700 dark:text-green-400">{formatAlignment(sessionAlignment(session))}</p>
                                                                             <p className="text-xs text-muted-foreground">accuracy</p>
                                                                         </div>
-                                                                        <div className="p-3 rounded-lg bg-gradient-to-br from-cyan-500/10 to-teal-500/10 border border-cyan-500/20">
+                                                                        <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                                                                             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                                                                <Dumbbell className="w-3 h-3 text-cyan-500" />
+                                                                                <Dumbbell className="w-3 h-3 text-accent-foreground" />
                                                                                 Exercises
                                                                             </div>
-                                                                            <p className="text-sm font-bold text-cyan-400">{session.exercises_done || 'Mixed'}</p>
+                                                                            <p className="text-sm font-bold text-accent-foreground">{session.exercises_done || 'Mixed'}</p>
                                                                             <p className="text-xs text-muted-foreground">workout</p>
                                                                         </div>
                                                                     </div>
@@ -854,7 +874,7 @@ export default function ExerciseStats(): JSX.Element {
                                                                                 <div className="flex items-center justify-between mb-3">
                                                                                     <div className="flex items-center gap-2">
                                                                                         <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
-                                                                                            <Target className="w-4 h-4 text-green-500" />
+                                                                                            <Target className="w-4 h-4 text-green-700 dark:text-green-400" />
                                                                                         </div>
                                                                                         <span className="font-medium">Squats</span>
                                                                                     </div>
@@ -862,7 +882,7 @@ export default function ExerciseStats(): JSX.Element {
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.squat_calories.toFixed(1)} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.squat_calories.toFixed(1)} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -872,8 +892,8 @@ export default function ExerciseStats(): JSX.Element {
                                                                             <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                                                 <div className="flex items-center justify-between mb-3">
                                                                                     <div className="flex items-center gap-2">
-                                                                                        <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-                                                                                            <Zap className="w-4 h-4 text-blue-500" />
+                                                                                        <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+                                                                                            <Zap className="w-4 h-4 text-accent-foreground" />
                                                                                         </div>
                                                                                         <span className="font-medium">Pushups</span>
                                                                                     </div>
@@ -881,7 +901,7 @@ export default function ExerciseStats(): JSX.Element {
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.pushup_calories.toFixed(1)} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.pushup_calories.toFixed(1)} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -891,16 +911,16 @@ export default function ExerciseStats(): JSX.Element {
                                                                             <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                                                 <div className="flex items-center justify-between mb-3">
                                                                                     <div className="flex items-center gap-2">
-                                                                                        <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
-                                                                                            <Target className="w-4 h-4 text-purple-500" />
+                                                                                        <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+                                                                                            <Target className="w-4 h-4 text-accent-foreground" />
                                                                                         </div>
                                                                                         <span className="font-medium">Lunges</span>
                                                                                     </div>
-                                                                                    <Badge className="bg-purple-500/20 text-purple-400">{session.lunge_reps} reps</Badge>
+                                                                                    <Badge className="bg-primary/20 text-accent-foreground">{session.lunge_reps} reps</Badge>
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.lunge_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.lunge_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -919,7 +939,7 @@ export default function ExerciseStats(): JSX.Element {
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.jumping_jack_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.jumping_jack_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -930,15 +950,15 @@ export default function ExerciseStats(): JSX.Element {
                                                                                 <div className="flex items-center justify-between mb-3">
                                                                                     <div className="flex items-center gap-2">
                                                                                         <div className="w-8 h-8 rounded-lg bg-orange-500/20 flex items-center justify-center">
-                                                                                            <Target className="w-4 h-4 text-orange-500" />
+                                                                                            <Target className="w-4 h-4 text-accent-foreground" />
                                                                                         </div>
                                                                                         <span className="font-medium">High Knees</span>
                                                                                     </div>
-                                                                                    <Badge className="bg-orange-500/20 text-orange-400">{session.high_knee_reps} reps</Badge>
+                                                                                    <Badge className="bg-orange-500/20 text-accent-foreground">{session.high_knee_reps} reps</Badge>
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.high_knee_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.high_knee_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -953,11 +973,11 @@ export default function ExerciseStats(): JSX.Element {
                                                                                         </div>
                                                                                         <span className="font-medium">Burpees</span>
                                                                                     </div>
-                                                                                    <Badge className="bg-red-500/20 text-red-400">{session.burpee_reps} reps</Badge>
+                                                                                    <Badge className="bg-red-500/20 text-red-700 dark:text-red-400">{session.burpee_reps} reps</Badge>
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.burpee_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.burpee_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -967,16 +987,16 @@ export default function ExerciseStats(): JSX.Element {
                                                                             <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                                                 <div className="flex items-center justify-between mb-3">
                                                                                     <div className="flex items-center gap-2">
-                                                                                        <div className="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">
-                                                                                            <Timer className="w-4 h-4 text-cyan-500" />
+                                                                                        <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+                                                                                            <Timer className="w-4 h-4 text-accent-foreground" />
                                                                                         </div>
                                                                                         <span className="font-medium">Plank</span>
                                                                                     </div>
-                                                                                    <Badge className="bg-cyan-500/20 text-cyan-400">{session.plank_seconds.toFixed(0)}s</Badge>
+                                                                                    <Badge className="bg-primary/20 text-accent-foreground">{session.plank_seconds.toFixed(0)}s</Badge>
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.plank_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.plank_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -988,16 +1008,16 @@ export default function ExerciseStats(): JSX.Element {
                                                                             <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                                                 <div className="flex items-center justify-between mb-3">
                                                                                     <div className="flex items-center gap-2">
-                                                                                        <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center">
-                                                                                            <Target className="w-4 h-4 text-indigo-500" />
+                                                                                        <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+                                                                                            <Target className="w-4 h-4 text-accent-foreground" />
                                                                                         </div>
                                                                                         <span className="font-medium">Sit-ups</span>
                                                                                     </div>
-                                                                                    <Badge className="bg-indigo-500/20 text-indigo-400">{session.situp_reps} reps</Badge>
+                                                                                    <Badge className="bg-primary/20 text-accent-foreground">{session.situp_reps} reps</Badge>
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.situp_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.situp_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -1007,16 +1027,16 @@ export default function ExerciseStats(): JSX.Element {
                                                                             <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                                                 <div className="flex items-center justify-between mb-3">
                                                                                     <div className="flex items-center gap-2">
-                                                                                        <div className="w-8 h-8 rounded-lg bg-pink-500/20 flex items-center justify-center">
-                                                                                            <Target className="w-4 h-4 text-pink-500" />
+                                                                                        <div className="w-8 h-8 rounded-lg bg-training/20 flex items-center justify-center">
+                                                                                            <Target className="w-4 h-4 text-training" />
                                                                                         </div>
                                                                                         <span className="font-medium">Leg Raises</span>
                                                                                     </div>
-                                                                                    <Badge className="bg-pink-500/20 text-pink-400">{session.leg_raise_reps} reps</Badge>
+                                                                                    <Badge className="bg-training/20 text-training">{session.leg_raise_reps} reps</Badge>
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.leg_raise_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.leg_raise_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -1035,7 +1055,7 @@ export default function ExerciseStats(): JSX.Element {
                                                                                 </div>
                                                                                 <div className="flex justify-between text-sm">
                                                                                     <span className="text-muted-foreground">Calories</span>
-                                                                                    <span className="font-medium text-orange-400">{session.bicycle_crunch_calories?.toFixed(1) || 0} kcal</span>
+                                                                                    <span className="font-medium text-accent-foreground">{session.bicycle_crunch_calories?.toFixed(1) || 0} kcal</span>
                                                                                 </div>
                                                                             </div>
                                                                         )}
@@ -1057,19 +1077,19 @@ export default function ExerciseStats(): JSX.Element {
                                                                         {session.squat_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">Squat Cal</p>
-                                                                                <p className="text-lg font-bold text-green-400">{session.squat_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-green-700 dark:text-green-400">{session.squat_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
                                                                         {session.pushup_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">Pushup Cal</p>
-                                                                                <p className="text-lg font-bold text-blue-400">{session.pushup_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-accent-foreground">{session.pushup_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
                                                                         {session.lunge_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">Lunge Cal</p>
-                                                                                <p className="text-lg font-bold text-purple-400">{session.lunge_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-accent-foreground">{session.lunge_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
                                                                         {session.jumping_jack_calories > 0 && (
@@ -1081,32 +1101,32 @@ export default function ExerciseStats(): JSX.Element {
                                                                         {session.high_knee_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">High Knee Cal</p>
-                                                                                <p className="text-lg font-bold text-orange-400">{session.high_knee_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-accent-foreground">{session.high_knee_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
                                                                         {session.burpee_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">Burpee Cal</p>
-                                                                                <p className="text-lg font-bold text-red-400">{session.burpee_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-red-700 dark:text-red-400">{session.burpee_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
                                                                         {session.plank_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">Plank Cal</p>
-                                                                                <p className="text-lg font-bold text-cyan-400">{session.plank_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-accent-foreground">{session.plank_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
 
                                                                         {session.situp_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">Situp Cal</p>
-                                                                                <p className="text-lg font-bold text-indigo-400">{session.situp_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-accent-foreground">{session.situp_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
                                                                         {session.leg_raise_calories > 0 && (
                                                                             <div className="p-3 rounded-lg bg-foreground/5">
                                                                                 <p className="text-xs text-muted-foreground">Leg Raise Cal</p>
-                                                                                <p className="text-lg font-bold text-pink-400">{session.leg_raise_calories.toFixed(1)}</p>
+                                                                                <p className="text-lg font-bold text-training">{session.leg_raise_calories.toFixed(1)}</p>
                                                                             </div>
                                                                         )}
                                                                         {session.bicycle_crunch_calories > 0 && (
@@ -1136,9 +1156,9 @@ export default function ExerciseStats(): JSX.Element {
                                                                             minute: '2-digit'
                                                                         })}
                                                                     </div>
-                                                                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/20 text-green-400 text-sm">
+                                                                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/20 text-green-700 dark:text-green-400 text-sm">
                                                                         <CheckCircle2 className="w-4 h-4" />
-                                                                        Form Score: {session.form_score.toFixed(0)}%
+                                                                        Observed alignment: {formatAlignment(sessionAlignment(session))}
                                                                     </div>
 
                                                                     {/* Download Individual Session PDF */}
@@ -1211,26 +1231,26 @@ export default function ExerciseStats(): JSX.Element {
                                 <div className="space-y-6">
                                     {/* Stats Comparison */}
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <Card className="border-blue-500/30">
+                                        <Card className="border-primary/30">
                                             <CardHeader className="pb-2">
-                                                <CardTitle className="text-lg text-blue-400">{new Date(compareResult.date1.date).toLocaleDateString()}</CardTitle>
+                                                <CardTitle className="text-lg text-accent-foreground">{new Date(compareResult.date1.date).toLocaleDateString()}</CardTitle>
                                             </CardHeader>
                                             <CardContent className="space-y-2">
                                                 <div className="flex justify-between"><span className="text-muted-foreground">Calories</span><span className="font-bold">{compareResult.date1.stats.total_calories.toFixed(1)} kcal</span></div>
                                                 <div className="flex justify-between"><span className="text-muted-foreground">Total Reps</span><span className="font-bold">{compareResult.date1.stats.total_reps}</span></div>
                                                 <div className="flex justify-between"><span className="text-muted-foreground">Sessions</span><span className="font-bold">{compareResult.date1.stats.sessions_count}</span></div>
-                                                <div className="flex justify-between"><span className="text-muted-foreground">Avg Form</span><span className="font-bold">{compareResult.date1.stats.avg_form_score.toFixed(0)}%</span></div>
+                                                <div className="flex justify-between"><span className="text-muted-foreground">Observed alignment</span><span className="font-bold">{formatAlignment(compareResult.date1.stats.avg_form_score)}</span></div>
                                             </CardContent>
                                         </Card>
                                         <Card className="border-green-500/30">
                                             <CardHeader className="pb-2">
-                                                <CardTitle className="text-lg text-green-400">{new Date(compareResult.date2.date).toLocaleDateString()}</CardTitle>
+                                                <CardTitle className="text-lg text-green-700 dark:text-green-400">{new Date(compareResult.date2.date).toLocaleDateString()}</CardTitle>
                                             </CardHeader>
                                             <CardContent className="space-y-2">
                                                 <div className="flex justify-between"><span className="text-muted-foreground">Calories</span><span className="font-bold">{compareResult.date2.stats.total_calories.toFixed(1)} kcal</span></div>
                                                 <div className="flex justify-between"><span className="text-muted-foreground">Total Reps</span><span className="font-bold">{compareResult.date2.stats.total_reps}</span></div>
                                                 <div className="flex justify-between"><span className="text-muted-foreground">Sessions</span><span className="font-bold">{compareResult.date2.stats.sessions_count}</span></div>
-                                                <div className="flex justify-between"><span className="text-muted-foreground">Avg Form</span><span className="font-bold">{compareResult.date2.stats.avg_form_score.toFixed(0)}%</span></div>
+                                                <div className="flex justify-between"><span className="text-muted-foreground">Observed alignment</span><span className="font-bold">{formatAlignment(compareResult.date2.stats.avg_form_score)}</span></div>
                                             </CardContent>
                                         </Card>
                                     </div>
@@ -1242,14 +1262,16 @@ export default function ExerciseStats(): JSX.Element {
                                                 <RadarChart data={[
                                                     { metric: 'Calories', A: compareResult.date1.stats.total_calories, B: compareResult.date2.stats.total_calories },
                                                     { metric: 'Reps', A: compareResult.date1.stats.total_reps * 5, B: compareResult.date2.stats.total_reps * 5 },
-                                                    { metric: 'Form', A: compareResult.date1.stats.avg_form_score, B: compareResult.date2.stats.avg_form_score },
+                                                    ...(compareResult.date1.stats.avg_form_score != null && compareResult.date2.stats.avg_form_score != null ? [
+                                                        { metric: 'Alignment', A: compareResult.date1.stats.avg_form_score, B: compareResult.date2.stats.avg_form_score },
+                                                    ] : []),
                                                     { metric: 'Sessions', A: compareResult.date1.stats.sessions_count * 20, B: compareResult.date2.stats.sessions_count * 20 },
                                                 ]}>
                                                     <PolarGrid stroke="hsl(var(--border))" />
                                                     <PolarAngleAxis dataKey="metric" stroke="hsl(var(--muted-foreground))" />
                                                     <PolarRadiusAxis stroke="hsl(var(--muted-foreground))" />
-                                                    <Radar name={compareResult.date1.date} dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} />
-                                                    <Radar name={compareResult.date2.date} dataKey="B" stroke="#22c55e" fill="#22c55e" fillOpacity={0.3} />
+                                                    <Radar name={compareResult.date1.date} dataKey="A" stroke="#f46b36" fill="#f46b36" fillOpacity={0.3} />
+                                                    <Radar name={compareResult.date2.date} dataKey="B" stroke="#70835a" fill="#70835a" fillOpacity={0.3} />
                                                     <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }} />
                                                 </RadarChart>
                                             </ResponsiveContainer>
@@ -1343,7 +1365,7 @@ export default function ExerciseStats(): JSX.Element {
                             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
                             className="fixed inset-0 z-50 flex items-center justify-center p-4"
                         >
-                            <Card className="glass-card border-foreground/10 backdrop-blur-xl shadow-2xl w-full max-w-xl mx-auto">
+                            <Card className="glass-card border-border shadow-2xl w-full max-w-xl mx-auto">
                                 <CardHeader className="relative pb-4">
                                     <Button
                                         variant="ghost"
@@ -1354,7 +1376,7 @@ export default function ExerciseStats(): JSX.Element {
                                         <X className="w-5 h-5" />
                                     </Button>
                                     <CardTitle className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/30 to-accent/30 flex items-center justify-center">
+                                        <div className="w-10 h-10 rounded-lg bg-primary/30 flex items-center justify-center">
                                             <Download className="w-5 h-5 text-primary" />
                                         </div>
                                         <div>
@@ -1396,10 +1418,10 @@ export default function ExerciseStats(): JSX.Element {
                                     </div>
 
                                     {/* Sessions Count Display */}
-                                    <div className="p-4 rounded-xl bg-gradient-to-br from-primary/10 to-accent/10 border border-foreground/10">
+                                    <div className="p-4 rounded-lg bg-primary/10 border border-foreground/10">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-12 h-12 rounded-xl bg-foreground/10 flex items-center justify-center">
+                                                <div className="w-12 h-12 rounded-lg bg-foreground/10 flex items-center justify-center">
                                                     <Activity className="w-6 h-6 text-primary" />
                                                 </div>
                                                 <div>
@@ -1412,7 +1434,7 @@ export default function ExerciseStats(): JSX.Element {
                                             {filteredExportSessions.length > 0 && (
                                                 <div className="text-right">
                                                     <p className="text-xs text-muted-foreground">Total Calories</p>
-                                                    <p className="text-lg font-bold text-orange-400">
+                                                    <p className="text-lg font-bold text-accent-foreground">
                                                         {filteredExportSessions.reduce((sum, s) => sum + s.total_calories, 0).toFixed(1)} kcal
                                                     </p>
                                                 </div>

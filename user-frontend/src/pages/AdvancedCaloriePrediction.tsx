@@ -453,7 +453,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                     animate={{ opacity: 1, y: 0 }}
                     className="text-center mb-8"
                 >
-                    <h1 className="text-4xl font-bold gradient-text mb-2">Advanced Calorie Burn Prediction</h1>
+                    <h1 className="app-page-title text-4xl font-bold gradient-text mb-2">Advanced Calorie Burn Prediction</h1>
                     <p className="text-muted-foreground">Comprehensive workout analysis with detailed fitness metrics</p>
                 </motion.div>
 
@@ -465,10 +465,10 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                         transition={{ delay: 0.1 }}
                         className="lg:col-span-1"
                     >
-                        <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                        <Card className="glass-card border-border">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
-                                    <Calculator className="w-5 h-5 text-pink-500" />
+                                    <Calculator className="w-5 h-5 text-training" />
                                     Advanced Input Parameters
                                 </CardTitle>
                                 <CardDescription>Enter comprehensive workout details</CardDescription>
@@ -476,7 +476,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                             <CardContent className="space-y-4">
                                 {/* ===== PERSONAL DETAILS ===== */}
                                 <div className="space-y-1">
-                                    <h3 className="text-sm font-semibold text-pink-400 flex items-center gap-2">
+                                    <h3 className="text-sm font-semibold text-training flex items-center gap-2">
                                         <User className="w-4 h-4" /> Personal Details
                                     </h3>
                                 </div>
@@ -488,7 +488,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                         <Button
                                             type="button"
                                             variant={gender === 'Male' ? 'default' : 'outline'}
-                                            className={`flex-1 ${gender === 'Male' ? 'text-white hover:text-white' : 'hover:text-foreground'}`}
+                                            className={`flex-1 ${gender === 'Male' ? 'text-primary-foreground hover:text-primary-foreground' : 'hover:text-foreground'}`}
                                             onClick={() => setGender('Male')}
                                         >
                                             Male
@@ -496,7 +496,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                         <Button
                                             type="button"
                                             variant={gender === 'Female' ? 'default' : 'outline'}
-                                            className={`flex-1 ${gender === 'Female' ? 'text-white hover:text-white' : 'hover:text-foreground'}`}
+                                            className={`flex-1 ${gender === 'Female' ? 'text-primary-foreground hover:text-primary-foreground' : 'hover:text-foreground'}`}
                                             onClick={() => setGender('Female')}
                                         >
                                             Female
@@ -561,7 +561,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
 
                                 {/* ===== FITNESS DATA ===== */}
                                 <div className="space-y-1 pt-3 border-t border-foreground/10">
-                                    <h3 className="text-sm font-semibold text-red-400 flex items-center gap-2">
+                                    <h3 className="text-sm font-semibold text-red-700 dark:text-red-400 flex items-center gap-2">
                                         <Heart className="w-4 h-4" /> Fitness Data
                                     </h3>
                                 </div>
@@ -569,7 +569,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                 {/* Resting Heart Rate */}
                                 <div className="space-y-2">
                                     <Label htmlFor="resting-hr" className="flex items-center gap-2">
-                                        <Heart className="w-4 h-4 text-red-400" /> Resting Heart Rate (bpm)
+                                        <Heart className="w-4 h-4 text-red-700 dark:text-red-400" /> Resting Heart Rate (bpm)
                                     </Label>
                                     <Input
                                         id="resting-hr"
@@ -604,7 +604,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
 
                                 {/* ===== WORKOUT DETAILS ===== */}
                                 <div className="space-y-1 pt-3 border-t border-foreground/10">
-                                    <h3 className="text-sm font-semibold text-amber-400 flex items-center gap-2">
+                                    <h3 className="text-sm font-semibold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                                         <Dumbbell className="w-4 h-4" /> Workout Details
                                     </h3>
                                 </div>
@@ -716,7 +716,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
 
                                 {/* ===== EXPERIENCE ===== */}
                                 <div className="space-y-1 pt-3 border-t border-foreground/10">
-                                    <h3 className="text-sm font-semibold text-purple-400 flex items-center gap-2">
+                                    <h3 className="text-sm font-semibold text-accent-foreground flex items-center gap-2">
                                         <Star className="w-4 h-4" /> Experience
                                     </h3>
                                 </div>
@@ -739,7 +739,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
 
                                 {/* ===== LIFESTYLE ===== */}
                                 <div className="space-y-1 pt-3 border-t border-foreground/10">
-                                    <h3 className="text-sm font-semibold text-cyan-400 flex items-center gap-2">
+                                    <h3 className="text-sm font-semibold text-accent-foreground flex items-center gap-2">
                                         <Droplets className="w-4 h-4" /> Lifestyle
                                     </h3>
                                 </div>
@@ -747,7 +747,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                 {/* Water Intake */}
                                 <div className="space-y-2">
                                     <Label htmlFor="water" className="flex items-center gap-2">
-                                        <Droplets className="w-4 h-4 text-cyan-400" /> Water Intake (liters)
+                                        <Droplets className="w-4 h-4 text-accent-foreground" /> Water Intake (liters)
                                     </Label>
                                     <Input
                                         id="water"
@@ -844,7 +844,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
 
                                 {/* Predict Button */}
                                 <Button
-                                    className="w-full bg-gradient-to-r from-pink-500 to-amber-500 hover:opacity-90 text-white"
+                                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                                     onClick={handlePredict}
                                     disabled={!isFormValid || isLoading || isEvaluatingWithSarvam}
                                 >
@@ -860,14 +860,14 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                         </Card>
 
                         {/* History */}
-                        <Card className="glass-card border-foreground/10 backdrop-blur-xl mt-4">
+                        <Card className="glass-card border-border mt-4">
                             <CardHeader
                                 className="cursor-pointer"
                                 onClick={() => setShowHistory(!showHistory)}
                             >
                                 <CardTitle className="flex items-center justify-between">
                                     <span className="flex items-center gap-2">
-                                        <History className="w-5 h-5 text-pink-500" />
+                                        <History className="w-5 h-5 text-training" />
                                         Recent Advanced Predictions
                                     </span>
                                     <ChevronDown className={`w-4 h-4 transition-transform ${showHistory ? 'rotate-180' : ''}`} />
@@ -906,7 +906,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                         className="lg:col-span-2 space-y-4"
                     >
                         {(isLoading || isEvaluatingWithSarvam) ? (
-                            <Card className="glass-card border-foreground/10 backdrop-blur-xl h-full flex items-center justify-center min-h-[400px]">
+                            <Card className="glass-card border-border h-full flex items-center justify-center min-h-[400px]">
                                 <CardContent className="text-center py-16">
                                     {/* Violet Circular Loading Bar */}
                                     <div className="flex flex-col items-center gap-6">
@@ -918,7 +918,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                                     cy="50"
                                                     r="45"
                                                     fill="none"
-                                                    stroke="rgba(139, 92, 246, 0.2)"
+                                                    stroke="hsl(var(--border))"
                                                     strokeWidth="8"
                                                 />
                                                 {/* Animated progress circle */}
@@ -939,9 +939,9 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                                 />
                                                 <defs>
                                                     <linearGradient id="violetGradientAdv" x1="0%" y1="0%" x2="100%" y2="100%">
-                                                        <stop offset="0%" stopColor="#a78bfa" />
-                                                        <stop offset="50%" stopColor="#8b5cf6" />
-                                                        <stop offset="100%" stopColor="#7c3aed" />
+                                                        <stop offset="0%" stopColor="#ff9a71" />
+                                                        <stop offset="50%" stopColor="#f46b36" />
+                                                        <stop offset="100%" stopColor="#596747" />
                                                     </linearGradient>
                                                 </defs>
                                             </svg>
@@ -962,8 +962,8 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                         ) : prediction ? (
                             <>
                                 {/* Main Prediction Card */}
-                                <Card className="glass-card border-foreground/10 backdrop-blur-xl overflow-hidden">
-                                    <div className="absolute inset-0 bg-gradient-to-br from-pink-500/20 to-amber-500/20 opacity-50" />
+                                <Card className="glass-card border-border overflow-hidden">
+                                    <div className="absolute inset-0 bg-training/20 opacity-50" />
                                     <CardContent className="relative p-8 text-center">
                                         <h2 className="text-lg text-muted-foreground mb-2">Predicted Calories Burned</h2>
                                         <div className="text-7xl font-bold gradient-text mb-2">
@@ -972,13 +972,13 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                         <p className="text-xl text-muted-foreground mb-4">kcal</p>
                                         <div className="flex items-center justify-center gap-4 flex-wrap">
                                             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-foreground/10">
-                                                <CheckCircle2 className="w-4 h-4 text-green-500" />
+                                                <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400" />
                                                 <span>Confidence: {(prediction.confidence_score * 100).toFixed(1)}%</span>
                                             </div>
                                             <div className="px-4 py-2 rounded-full bg-foreground/10">
                                                 Model: {prediction.model_type}
                                             </div>
-                                            <div className="px-4 py-2 rounded-full bg-pink-500/20 text-pink-300">
+                                            <div className="px-4 py-2 rounded-full bg-training/20 text-training">
                                                 <Dumbbell className="w-4 h-4 inline mr-1" />
                                                 {prediction.derived_metrics.workout_type} • {prediction.derived_metrics.exercise_name}
                                             </div>
@@ -1004,16 +1004,16 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                 {/* Metrics Grid */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                                     {/* BMI Card */}
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                    <Card className="glass-card border-border">
                                         <CardHeader className="pb-2">
                                             <CardTitle className="text-sm flex items-center gap-2">
-                                                <Scale className="w-4 h-4 text-blue-500" />
+                                                <Scale className="w-4 h-4 text-accent-foreground" />
                                                 Body Mass Index
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent>
                                             <div className="text-3xl font-bold">{prediction.derived_metrics.bmi}</div>
-                                            <p className={`text-sm ${prediction.derived_metrics.bmi_category === 'Normal' ? 'text-green-500' :
+                                            <p className={`text-sm ${prediction.derived_metrics.bmi_category === 'Normal' ? 'text-green-700 dark:text-green-400' :
                                                 prediction.derived_metrics.bmi_category === 'Overweight' ? 'text-yellow-500' :
                                                     'text-red-500'
                                                 }`}>
@@ -1026,7 +1026,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                     </Card>
 
                                     {/* Heart Rate Zone */}
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                    <Card className="glass-card border-border">
                                         <CardHeader className="pb-2">
                                             <CardTitle className="text-sm flex items-center gap-2">
                                                 <Heart className="w-4 h-4 text-red-500" />
@@ -1043,7 +1043,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                     </Card>
 
                                     {/* Intensity Level */}
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                    <Card className="glass-card border-border">
                                         <CardHeader className="pb-2">
                                             <CardTitle className="text-sm flex items-center gap-2">
                                                 <Zap className="w-4 h-4 text-yellow-500" />
@@ -1053,7 +1053,7 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                         <CardContent>
                                             <div className={`text-3xl font-bold ${prediction.derived_metrics.intensity_level === 'High' ? 'text-red-500' :
                                                 prediction.derived_metrics.intensity_level === 'Moderate' ? 'text-yellow-500' :
-                                                    'text-green-500'
+                                                    'text-green-700 dark:text-green-400'
                                                 }`}>
                                                 {prediction.derived_metrics.intensity_level}
                                             </div>
@@ -1063,10 +1063,10 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                     </Card>
 
                                     {/* Performance */}
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                    <Card className="glass-card border-border">
                                         <CardHeader className="pb-2">
                                             <CardTitle className="text-sm flex items-center gap-2">
-                                                <TrendingUp className="w-4 h-4 text-green-500" />
+                                                <TrendingUp className="w-4 h-4 text-green-700 dark:text-green-400" />
                                                 Performance Metrics
                                             </CardTitle>
                                         </CardHeader>
@@ -1078,20 +1078,20 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                     </Card>
 
                                     {/* Recovery & Hydration */}
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                    <Card className="glass-card border-border">
                                         <CardHeader className="pb-2">
                                             <CardTitle className="text-sm flex items-center gap-2">
-                                                <Shield className="w-4 h-4 text-cyan-500" />
+                                                <Shield className="w-4 h-4 text-accent-foreground" />
                                                 Recovery & Hydration
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent>
-                                            <div className="text-3xl font-bold text-cyan-400">{prediction.derived_metrics.recovery_score}%</div>
-                                            <p className={`text-sm ${prediction.derived_metrics.hydration_status === 'Good' ? 'text-green-500' : 'text-yellow-500'}`}>
+                                            <div className="text-3xl font-bold text-accent-foreground">{prediction.derived_metrics.recovery_score}%</div>
+                                            <p className={`text-sm ${prediction.derived_metrics.hydration_status === 'Good' ? 'text-green-700 dark:text-green-400' : 'text-yellow-500'}`}>
                                                 Hydration: {prediction.derived_metrics.hydration_status}
                                             </p>
                                             {prediction.derived_metrics.overtraining_risk && (
-                                                <p className="text-xs text-orange-500 flex items-center gap-1 mt-1">
+                                                <p className="text-xs text-accent-foreground flex items-center gap-1 mt-1">
                                                     <AlertTriangle className="w-3 h-3" /> Overtraining Risk
                                                 </p>
                                             )}
@@ -1099,16 +1099,16 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                     </Card>
 
                                     {/* Fitness Assessment */}
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                    <Card className="glass-card border-border">
                                         <CardHeader className="pb-2">
                                             <CardTitle className="text-sm flex items-center gap-2">
-                                                <Target className="w-4 h-4 text-purple-500" />
+                                                <Target className="w-4 h-4 text-accent-foreground" />
                                                 Fitness Assessment
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent>
-                                            <div className={`text-2xl font-bold ${prediction.derived_metrics.fitness_label === 'Advanced' ? 'text-green-500' :
-                                                prediction.derived_metrics.fitness_label === 'Intermediate' ? 'text-blue-500' :
+                                            <div className={`text-2xl font-bold ${prediction.derived_metrics.fitness_label === 'Advanced' ? 'text-green-700 dark:text-green-400' :
+                                                prediction.derived_metrics.fitness_label === 'Intermediate' ? 'text-accent-foreground' :
                                                     'text-yellow-500'
                                                 }`}>
                                                 {prediction.derived_metrics.fitness_label}
@@ -1125,10 +1125,10 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                     </Card>
 
                                     {/* Demographics */}
-                                    <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                    <Card className="glass-card border-border">
                                         <CardHeader className="pb-2">
                                             <CardTitle className="text-sm flex items-center gap-2">
-                                                <User className="w-4 h-4 text-cyan-500" />
+                                                <User className="w-4 h-4 text-accent-foreground" />
                                                 Demographics
                                             </CardTitle>
                                         </CardHeader>
@@ -1151,10 +1151,10 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                         transition={{ delay: 0.3 }}
                                         className="mt-6"
                                     >
-                                        <Card className="glass-card border-foreground/10 backdrop-blur-xl">
+                                        <Card className="glass-card border-border">
                                             <CardHeader>
                                                 <CardTitle className="flex items-center gap-2">
-                                                    <BarChart2 className="w-5 h-5 text-pink-500" />
+                                                    <BarChart2 className="w-5 h-5 text-training" />
                                                     Advanced Model Performance Metrics
                                                 </CardTitle>
                                                 <CardDescription>
@@ -1164,48 +1164,48 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                             <CardContent className="space-y-6">
                                                 {/* Key Metrics Summary */}
                                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                                    <div className="p-4 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/10 border border-green-500/20">
+                                                    <div className="p-4 rounded-lg bg-green-500/20 border border-green-500/20">
                                                         <div className="flex items-center gap-2 mb-2">
-                                                            <Award className="w-5 h-5 text-green-500" />
+                                                            <Award className="w-5 h-5 text-green-700 dark:text-green-400" />
                                                             <span className="text-sm text-muted-foreground">R² Score</span>
                                                         </div>
-                                                        <div className="text-3xl font-bold text-green-400">
+                                                        <div className="text-3xl font-bold text-green-700 dark:text-green-400">
                                                             {prediction.model_performance?.r2_score?.toFixed(4) ||
                                                                 modelComparison.models.reduce((max, m) => Math.max(max, m.r2_score), 0).toFixed(4)}
                                                         </div>
                                                         <p className="text-xs text-muted-foreground mt-1">Best in class accuracy</p>
                                                     </div>
 
-                                                    <div className="p-4 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/10 border border-blue-500/20">
+                                                    <div className="p-4 rounded-lg bg-primary/20 border border-primary/20">
                                                         <div className="flex items-center gap-2 mb-2">
-                                                            <Target className="w-5 h-5 text-blue-500" />
+                                                            <Target className="w-5 h-5 text-accent-foreground" />
                                                             <span className="text-sm text-muted-foreground">MAE</span>
                                                         </div>
-                                                        <div className="text-3xl font-bold text-blue-400">
+                                                        <div className="text-3xl font-bold text-accent-foreground">
                                                             ±{prediction.model_performance?.mae?.toFixed(2) ||
                                                                 modelComparison.models.reduce((min, m) => Math.min(min, m.mae), 999).toFixed(2)}
                                                         </div>
                                                         <p className="text-xs text-muted-foreground mt-1">Calories error margin</p>
                                                     </div>
 
-                                                    <div className="p-4 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/10 border border-purple-500/20">
+                                                    <div className="p-4 rounded-lg bg-primary/20 border border-primary/20">
                                                         <div className="flex items-center gap-2 mb-2">
-                                                            <Crosshair className="w-5 h-5 text-purple-500" />
+                                                            <Crosshair className="w-5 h-5 text-accent-foreground" />
                                                             <span className="text-sm text-muted-foreground">Accuracy</span>
                                                         </div>
-                                                        <div className="text-3xl font-bold text-purple-400">
+                                                        <div className="text-3xl font-bold text-accent-foreground">
                                                             {prediction.model_performance?.accuracy_percentage?.toFixed(1) ||
                                                                 modelComparison.models.reduce((max, m) => Math.max(max, m.accuracy_percentage), 0).toFixed(1)}%
                                                         </div>
                                                         <p className="text-xs text-muted-foreground mt-1">Within 5% tolerance</p>
                                                     </div>
 
-                                                    <div className="p-4 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/20">
+                                                    <div className="p-4 rounded-lg bg-orange-500/20 border border-orange-500/20">
                                                         <div className="flex items-center gap-2 mb-2">
-                                                            <TrendingUp className="w-5 h-5 text-orange-500" />
+                                                            <TrendingUp className="w-5 h-5 text-accent-foreground" />
                                                             <span className="text-sm text-muted-foreground">Precision</span>
                                                         </div>
-                                                        <div className="text-3xl font-bold text-orange-400">
+                                                        <div className="text-3xl font-bold text-accent-foreground">
                                                             {((prediction.model_performance?.precision ||
                                                                 modelComparison.models.reduce((max, m) => Math.max(max, m.precision), 0)) * 100).toFixed(1)}%
                                                         </div>
@@ -1216,22 +1216,22 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                                 {/* Model Comparison Charts */}
                                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                                     {/* R² Score */}
-                                                    <div className="p-4 rounded-xl bg-foreground/5 border border-foreground/10">
+                                                    <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                         <h4 className="text-sm font-medium mb-4 flex items-center gap-2">
-                                                            <Award className="w-4 h-4 text-green-500" />
+                                                            <Award className="w-4 h-4 text-green-700 dark:text-green-400" />
                                                             R² Score by Model
                                                         </h4>
                                                         <ResponsiveContainer width="100%" height={200}>
                                                             <BarChart data={modelComparison.metrics.r2_scores}>
-                                                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                                                                <XAxis dataKey="model" tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
-                                                                <YAxis domain={['auto', 'auto']} tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} />
+                                                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                                                <XAxis dataKey="model" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
+                                                                <YAxis domain={['auto', 'auto']} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
                                                                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', color: 'hsl(var(--foreground))' }} itemStyle={{ color: 'hsl(var(--foreground))' }} cursor={false} formatter={(value: number) => [value.toFixed(4), 'R² Score']} />
                                                                 <Bar dataKey="value" fill="url(#advGreenGradient)" radius={[4, 4, 0, 0]} />
                                                                 <defs>
                                                                     <linearGradient id="advGreenGradient" x1="0" y1="0" x2="0" y2="1">
-                                                                        <stop offset="0%" stopColor="#22c55e" />
-                                                                        <stop offset="100%" stopColor="#16a34a" />
+                                                                        <stop offset="0%" stopColor="#70835a" />
+                                                                        <stop offset="100%" stopColor="#526440" />
                                                                     </linearGradient>
                                                                 </defs>
                                                             </BarChart>
@@ -1239,22 +1239,22 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                                     </div>
 
                                                     {/* Accuracy */}
-                                                    <div className="p-4 rounded-xl bg-foreground/5 border border-foreground/10">
+                                                    <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                         <h4 className="text-sm font-medium mb-4 flex items-center gap-2">
-                                                            <Crosshair className="w-4 h-4 text-purple-500" />
+                                                            <Crosshair className="w-4 h-4 text-accent-foreground" />
                                                             Accuracy by Model (%)
                                                         </h4>
                                                         <ResponsiveContainer width="100%" height={200}>
                                                             <BarChart data={modelComparison.metrics.accuracy_values}>
-                                                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                                                                <XAxis dataKey="model" tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
-                                                                <YAxis domain={[0, 100]} tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} />
+                                                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                                                <XAxis dataKey="model" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
+                                                                <YAxis domain={[0, 100]} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
                                                                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', color: 'hsl(var(--foreground))' }} itemStyle={{ color: 'hsl(var(--foreground))' }} cursor={false} formatter={(value: number) => [`${value.toFixed(1)}%`, 'Accuracy']} />
                                                                 <Bar dataKey="value" fill="url(#advPurpleGradient)" radius={[4, 4, 0, 0]} />
                                                                 <defs>
                                                                     <linearGradient id="advPurpleGradient" x1="0" y1="0" x2="0" y2="1">
-                                                                        <stop offset="0%" stopColor="#a855f7" />
-                                                                        <stop offset="100%" stopColor="#7c3aed" />
+                                                                        <stop offset="0%" stopColor="#81916e" />
+                                                                        <stop offset="100%" stopColor="#596747" />
                                                                     </linearGradient>
                                                                 </defs>
                                                             </BarChart>
@@ -1262,22 +1262,22 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                                     </div>
 
                                                     {/* Precision */}
-                                                    <div className="p-4 rounded-xl bg-foreground/5 border border-foreground/10">
+                                                    <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                         <h4 className="text-sm font-medium mb-4 flex items-center gap-2">
-                                                            <TrendingUp className="w-4 h-4 text-orange-500" />
+                                                            <TrendingUp className="w-4 h-4 text-accent-foreground" />
                                                             Precision by Model (%)
                                                         </h4>
                                                         <ResponsiveContainer width="100%" height={200}>
                                                             <BarChart data={modelComparison.metrics.precision_values}>
-                                                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                                                                <XAxis dataKey="model" tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
-                                                                <YAxis domain={[0, 100]} tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} />
+                                                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                                                <XAxis dataKey="model" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
+                                                                <YAxis domain={[0, 100]} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
                                                                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', color: 'hsl(var(--foreground))' }} itemStyle={{ color: 'hsl(var(--foreground))' }} cursor={false} formatter={(value: number) => [`${value.toFixed(1)}%`, 'Precision']} />
                                                                 <Bar dataKey="value" fill="url(#advOrangeGradient)" radius={[4, 4, 0, 0]} />
                                                                 <defs>
                                                                     <linearGradient id="advOrangeGradient" x1="0" y1="0" x2="0" y2="1">
-                                                                        <stop offset="0%" stopColor="#f97316" />
-                                                                        <stop offset="100%" stopColor="#ea580c" />
+                                                                        <stop offset="0%" stopColor="#c29568" />
+                                                                        <stop offset="100%" stopColor="#986a40" />
                                                                     </linearGradient>
                                                                 </defs>
                                                             </BarChart>
@@ -1285,22 +1285,22 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                                     </div>
 
                                                     {/* MAE */}
-                                                    <div className="p-4 rounded-xl bg-foreground/5 border border-foreground/10">
+                                                    <div className="p-4 rounded-lg bg-foreground/5 border border-foreground/10">
                                                         <h4 className="text-sm font-medium mb-4 flex items-center gap-2">
-                                                            <Target className="w-4 h-4 text-blue-500" />
+                                                            <Target className="w-4 h-4 text-accent-foreground" />
                                                             Mean Absolute Error (calories)
                                                         </h4>
                                                         <ResponsiveContainer width="100%" height={200}>
                                                             <BarChart data={modelComparison.metrics.mae_values}>
-                                                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                                                                <XAxis dataKey="model" tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
-                                                                <YAxis tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 10 }} />
+                                                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                                                <XAxis dataKey="model" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
+                                                                <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
                                                                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', color: 'hsl(var(--foreground))' }} itemStyle={{ color: 'hsl(var(--foreground))' }} cursor={false} formatter={(value: number) => [`±${value.toFixed(2)} cal`, 'MAE']} />
                                                                 <Bar dataKey="value" fill="url(#advBlueGradient)" radius={[4, 4, 0, 0]} />
                                                                 <defs>
                                                                     <linearGradient id="advBlueGradient" x1="0" y1="0" x2="0" y2="1">
-                                                                        <stop offset="0%" stopColor="#3b82f6" />
-                                                                        <stop offset="100%" stopColor="#2563eb" />
+                                                                        <stop offset="0%" stopColor="#f46b36" />
+                                                                        <stop offset="100%" stopColor="#ac3b12" />
                                                                     </linearGradient>
                                                                 </defs>
                                                             </BarChart>
@@ -1328,11 +1328,11 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                                                                     className={`border-b border-foreground/5 ${idx === 0 ? 'bg-green-500/10' : ''}`}
                                                                 >
                                                                     <td className="p-3 font-medium">{model.name}</td>
-                                                                    <td className="text-center p-3 text-green-400">{model.r2_score.toFixed(4)}</td>
-                                                                    <td className="text-center p-3 text-blue-400">±{model.mae.toFixed(2)}</td>
-                                                                    <td className="text-center p-3 text-cyan-400">{model.rmse.toFixed(2)}</td>
-                                                                    <td className="text-center p-3 text-purple-400">{model.accuracy_percentage.toFixed(1)}%</td>
-                                                                    <td className="text-center p-3 text-orange-400">{(model.precision * 100).toFixed(1)}%</td>
+                                                                    <td className="text-center p-3 text-green-700 dark:text-green-400">{model.r2_score.toFixed(4)}</td>
+                                                                    <td className="text-center p-3 text-accent-foreground">±{model.mae.toFixed(2)}</td>
+                                                                    <td className="text-center p-3 text-accent-foreground">{model.rmse.toFixed(2)}</td>
+                                                                    <td className="text-center p-3 text-accent-foreground">{model.accuracy_percentage.toFixed(1)}%</td>
+                                                                    <td className="text-center p-3 text-accent-foreground">{(model.precision * 100).toFixed(1)}%</td>
                                                                 </tr>
                                                             ))}
                                                         </tbody>
@@ -1345,10 +1345,10 @@ export default function AdvancedCaloriePrediction(): JSX.Element {
                             </>
                         ) : (
                             /* Empty State */
-                            <Card className="glass-card border-foreground/10 backdrop-blur-xl h-full flex items-center justify-center min-h-[400px]">
+                            <Card className="glass-card border-border h-full flex items-center justify-center min-h-[400px]">
                                 <CardContent className="text-center py-16">
-                                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-pink-500/20 to-amber-500/20 flex items-center justify-center mx-auto mb-6">
-                                        <Dumbbell className="w-10 h-10 text-pink-500" />
+                                    <div className="w-20 h-20 rounded-full bg-training/20 flex items-center justify-center mx-auto mb-6">
+                                        <Dumbbell className="w-10 h-10 text-training" />
                                     </div>
                                     <h3 className="text-2xl font-bold mb-2">Advanced Prediction Ready</h3>
                                     <p className="text-muted-foreground max-w-md mx-auto">
