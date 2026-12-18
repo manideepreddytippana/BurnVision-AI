@@ -51,6 +51,7 @@ interface SessionData {
     bicycle_crunch_reps: number;
     total_reps: number;
     form_score: number;
+    tracking?: { form_observed_ms?: number } | null;
     active_minutes: number;
     exercises_done: string;
     squat_calories: number;
@@ -631,7 +632,7 @@ export default function UserManagement(): JSX.Element {
                                                     <div className="flex items-center gap-3">
                                                         <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-full bg-green-500/20 text-green-400 text-xs">
                                                             <CheckCircle2 className="w-3 h-3" />
-                                                            {session.form_score.toFixed(0)}%
+                                                            {session.tracking && !session.tracking.form_observed_ms ? 'Unassessed' : session.form_score.toFixed(0) + '%'}
                                                         </div>
                                                         <motion.div
                                                             animate={{ rotate: isExpanded ? 180 : 0 }}
@@ -683,9 +684,9 @@ export default function UserManagement(): JSX.Element {
                                                                     <div className="p-3 rounded-lg bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20">
                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                                                                             <Award className="w-3 h-3 text-green-500" />
-                                                                            Form Score
+                                                                            Observed alignment
                                                                         </div>
-                                                                        <p className="text-xl font-bold text-green-400">{session.form_score.toFixed(0)}%</p>
+                                                                        <p className="text-xl font-bold text-green-400">{session.tracking && !session.tracking.form_observed_ms ? 'Unassessed' : session.form_score.toFixed(0) + '%'}</p>
                                                                         <p className="text-xs text-muted-foreground">accuracy</p>
                                                                     </div>
                                                                     <div className="p-3 rounded-lg bg-gradient-to-br from-cyan-500/10 to-teal-500/10 border border-cyan-500/20">
@@ -989,7 +990,7 @@ export default function UserManagement(): JSX.Element {
                                                                 </div>
                                                                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/20 text-green-400 text-sm">
                                                                     <CheckCircle2 className="w-4 h-4" />
-                                                                    Form Score: {session.form_score.toFixed(0)}%
+                                                                    Observed alignment: {session.tracking && !session.tracking.form_observed_ms ? 'Unassessed' : session.form_score.toFixed(0) + '%'}
                                                                 </div>
                                                             </div>
                                                         </div>
