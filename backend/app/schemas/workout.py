@@ -35,13 +35,13 @@ class PostureAlignmentSchema(Schema):
 
 
 class PostureAssessmentSchema(Schema):
-    version = fields.Integer(required=True, strict=True, validate=validate.Equal(1))
+    version = fields.Integer(required=True, strict=True, validate=validate.OneOf([1, 2]))
     ranges = fields.Dict(
-        keys=fields.String(validate=validate.OneOf(['squat_range', 'pushup_range'])),
+        keys=fields.String(validate=validate.OneOf(['squat_range', 'pushup_range', 'lunge_range', 'jumping_jack_range', 'high_knee_range', 'burpee_range', 'situp_range', 'leg_raise_range', 'bicycle_crunch_range'])),
         values=fields.Nested(PostureRangeSchema), required=True,
     )
     alignment = fields.Dict(
-        keys=fields.String(validate=validate.OneOf(['pushup_alignment', 'plank_alignment'])),
+        keys=fields.String(validate=validate.OneOf(['pushup_alignment', 'plank_alignment', 'lunge_control', 'jumping_jack_coordination', 'high_knee_control', 'burpee_alignment', 'situp_support', 'leg_raise_extension'])),
         values=fields.Nested(PostureAlignmentSchema), required=True,
     )
 

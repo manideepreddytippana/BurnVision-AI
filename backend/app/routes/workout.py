@@ -44,20 +44,20 @@ def _tracked_summary(tracking):
     posture = tracking.get('posture')
     if posture:
         for rule, counts in posture['ranges'].items():
-            label = 'Squat' if rule == 'squat_range' else 'Pushup'
+            label = rule.removesuffix('_range').replace('_', ' ').capitalize()
             assessed = counts['pass'] + counts['fail']
             if assessed:
                 summary.append(f"{label} range: {counts['pass']} of {assessed} conclusive attempts reached the target band.")
             if counts['unknown']:
                 summary.append(f"{label} range: {counts['unknown']} uncertain or interrupted attempts.")
         for rule, times in posture['alignment'].items():
-            label = 'Pushup' if rule == 'pushup_alignment' else 'Plank'
+            label = rule.replace('_', ' ').capitalize()
             observed = times['pass_ms'] + times['fail_ms']
             total = observed + times['unknown_ms']
             if observed:
-                summary.append(f"{label} hip alignment: in line for {100 * times['pass_ms'] / observed:.0f}% of assessed time, with {100 * observed / total:.0f}% set-time coverage.")
+                summary.append(f"{label}: in line for {100 * times['pass_ms'] / observed:.0f}% of assessed time, with {100 * observed / total:.0f}% set-time coverage.")
             elif total:
-                summary.append(f"{label} hip alignment could not be assessed.")
+                summary.append(f"{label} could not be assessed.")
     return summary
 
 

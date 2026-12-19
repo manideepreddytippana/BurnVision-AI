@@ -8,6 +8,14 @@ EXERCISE_GROSS_MET = {
     'leg_raise': 2.8, 'bicycle_crunch': 2.8,
 }
 FORM_CUES = {
+    'lunge_range': 'Practise your selected lunge range and standing return.',
+    'jumping_jack_range': 'Practise opening your feet and raising both hands before returning.',
+    'high_knee_range': 'Practise your selected knee height before lowering.',
+    'burpee_range': 'Practise crouching, extending into a supported plank, then returning to standing.',
+    'situp_range': 'Practise your selected torso lift and controlled return.',
+    'leg_raise_range': 'Practise lifting through your selected range and lowering under control.',
+    'bicycle_crunch_range': 'Practise a comfortable opposite elbow-to-knee projected reach.',
+    'alternate_sides': 'Alternate sides between repetitions.',
     'raise_hips': 'Practise bringing your hips up into line with your shoulders and support point.',
     'lower_hips': 'Practise lowering your hips back into line with your shoulders and support point.',
     'raise_arms': 'Practise reaching both hands above your shoulders as you open the jack.',
@@ -15,7 +23,7 @@ FORM_CUES = {
     'straighten_legs': 'Practise keeping your knees softly extended during leg raises.',
     'squat_depth': 'Practise reaching your selected squat depth before returning to standing.',
     'pushup_depth': 'Practise reaching your selected pushup range before pressing back up.',
-    'lunge_chest': 'Practise keeping your chest more upright as you lower into a lunge.',
+    'lunge_chest': 'Practise keeping your torso steady as you lower and rise into a lunge.',
     'situp_feet': 'Practise keeping your feet on the floor as you lift into a sit-up.',
     'bicycle_reach': 'Practise rotating toward the opposite knee during each bicycle crunch.',
 }

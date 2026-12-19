@@ -357,3 +357,33 @@ def test_push_accepts_provider_subscription_and_rejects_other_destinations(setup
     assert client.delete(push, headers=_auth(host), json={'endpoint': endpoint}).status_code == 204
     with app.app_context():
         assert RoomPushSubscription.query.count() == 0
+
+
+@pytest.mark.parametrize('exercise,alignment_rule', [
+    ('lunge', 'lunge_control'), ('jumping_jack', 'jumping_jack_coordination'),
+    ('high_knee', 'high_knee_control'), ('burpee', 'burpee_alignment'),
+    ('situp', 'situp_support'), ('leg_raise', 'leg_raise_extension'), ('bicycle_crunch', None),
+])
+def test_expanded_posture_evidence_round_trips_and_enforces_totals(setup_rooms, exercise, alignment_rule):
+    _, client, (_, guest, _), _ = setup_rooms
+    tracking = {
+        'version': 2, 'session_id': str(uuid4()), 'elapsed_ms': 10000,
+        'active_ms': {exercise: 6000}, 'partial_reps': 1,
+        'form_observed_ms': 4000 if alignment_rule else 0,
+        'aligned_ms': 3000 if alignment_rule else 0,
+        'cue_counts': {f'{exercise}_range': 1, 'alternate_sides': 1},
+        'posture': {
+            'version': 2,
+            'ranges': {f'{exercise}_range': {'pass': 1, 'fail': 1, 'unknown': 1}},
+            'alignment': {alignment_rule: {'pass_ms': 3000, 'fail_ms': 1000, 'unknown_ms': 6000, 'issues': 1}} if alignment_rule else {},
+        },
+    }
+    payload = {'weight': 70, f'{exercise}_reps': 1, 'tracking': tracking}
+    response = client.post('/api/workout/session/save', headers=_auth(guest), json=payload)
+    assert response.status_code == 201, response.json
+    assert response.json['session']['tracking']['posture'] == tracking['posture']
+    label = exercise.replace('_', ' ').capitalize()
+    assert any(label in line and '1 of 2 conclusive attempts' in line for line in response.json['ai_summary'])
+    tracking['session_id'] = str(uuid4())
+    tracking['posture']['ranges'][f'{exercise}_range']['pass'] = 2
+    assert client.post('/api/workout/session/save', headers=_auth(guest), json=payload).status_code == 422
