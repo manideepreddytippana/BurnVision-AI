@@ -1,5 +1,4 @@
-import { WORKOUT_EXERCISES, type TrackingFrame } from './exerciseTracking'
-import { isPilotExercise, type PilotExercise } from './poseQuality'
+import { WORKOUT_EXERCISES, type ExerciseId, type TrackingFrame } from './exerciseTracking'
 import { LiveWorkoutTracker, POSTURE_VERSION } from './postureAssessment'
 import { WorkoutMetrics } from './workoutMetrics'
 
@@ -8,15 +7,15 @@ export const MAX_REPLAY_FRAMES = 4000
 export interface PostureRecording {
     version: 1
     postureVersion: number
-    exercise: PilotExercise
+    exercise: ExerciseId
     variant: string
     frames: { frame: TrackingFrame; active: boolean }[]
     endedAt?: number
 }
 
 export function replayPosture(recording: PostureRecording) {
-    if (recording.version !== 1 || recording.postureVersion !== POSTURE_VERSION
-        || !isPilotExercise(recording.exercise)
+    if (recording.version !== 1 || ![1, POSTURE_VERSION].includes(recording.postureVersion)
+        || !Object.prototype.hasOwnProperty.call(WORKOUT_EXERCISES, recording.exercise)
         || !Object.prototype.hasOwnProperty.call(WORKOUT_EXERCISES[recording.exercise].variants, recording.variant)
         || !Array.isArray(recording.frames) || recording.frames.length > MAX_REPLAY_FRAMES) {
         throw new Error('Unsupported posture recording.')

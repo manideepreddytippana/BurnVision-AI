@@ -1,13 +1,23 @@
 import type { ExerciseId, FormCue, TrackingFrame, TrackingUpdate } from './exerciseTracking'
-import { ExerciseTracker, FORM_CUES } from './exerciseTracking'
+import { FORM_CUES } from './exerciseTracking'
+import { ExtendedPostureTracker } from './extendedPostureAssessment'
 import { calculateAngle, type PosePoint } from './exerciseReps'
 import { isPilotExercise, measureSide, pointDistance, QUALITY_PROMPTS, type AssessmentSide, type PilotExercise, type QualityReason, type SideObservation } from './poseQuality'
 
-export const POSTURE_VERSION = 1
+export const POSTURE_VERSION = 2
 export type AssessmentStatus = 'pass' | 'fail' | 'unknown'
-export type MovementPhase = 'setup' | 'ready' | 'descending' | 'bottom' | 'ascending' | 'hold'
-export type RangeRule = 'squat_range' | 'pushup_range'
-export type AlignmentRule = 'pushup_alignment' | 'plank_alignment'
+export type MovementPhase = 'setup' | 'ready' | 'descending' | 'bottom' | 'ascending' | 'hold' | 'opening' | 'closing' | 'lifting' | 'lowering' | 'peak' | 'crouch' | 'supported_plank' | 'returning'
+export type RangeRule = 'squat_range' | 'pushup_range' | 'lunge_range' | 'jumping_jack_range' | 'high_knee_range' | 'burpee_range' | 'situp_range' | 'leg_raise_range' | 'bicycle_crunch_range'
+export type AlignmentRule = 'pushup_alignment' | 'plank_alignment' | 'lunge_control' | 'jumping_jack_coordination' | 'high_knee_control' | 'burpee_alignment' | 'situp_support' | 'leg_raise_extension'
+
+export const RULE_LABELS: Record<RangeRule | AlignmentRule, string> = {
+    squat_range: 'Squat range', pushup_range: 'Pushup range', lunge_range: 'Lunge range',
+    jumping_jack_range: 'Jumping jack range', high_knee_range: 'High knee range', burpee_range: 'Burpee sequence',
+    situp_range: 'Sit-up range', leg_raise_range: 'Leg raise range', bicycle_crunch_range: 'Bicycle projected reach',
+    pushup_alignment: 'Pushup hip alignment', plank_alignment: 'Plank hip alignment', lunge_control: 'Lunge torso control',
+    jumping_jack_coordination: 'Jumping jack arm coordination', high_knee_control: 'High knee torso control',
+    burpee_alignment: 'Burpee hip alignment', situp_support: 'Sit-up foot support', leg_raise_extension: 'Leg raise knee extension',
+}
 
 export interface RuleMeasurement {
     rule: RangeRule | AlignmentRule
@@ -375,13 +385,12 @@ export class PostureAssessmentTracker {
     }
 }
 
-// The solo workout uses the new assessments. Existing room tracking and
-// exercises outside the pilot continue to use their shared tracker.
+// Solo assessment remains separate from shared workout-room tracking.
 export class LiveWorkoutTracker {
-    private tracker: ExerciseTracker | PostureAssessmentTracker
+    private tracker: ExtendedPostureTracker | PostureAssessmentTracker
 
     constructor(readonly exercise: ExerciseId, readonly variant = 'standard') {
-        this.tracker = isPilotExercise(exercise) ? new PostureAssessmentTracker(exercise, variant) : new ExerciseTracker(exercise, variant)
+        this.tracker = isPilotExercise(exercise) ? new PostureAssessmentTracker(exercise, variant) : new ExtendedPostureTracker(exercise, variant)
     }
 
     startFromReadyPose() { this.tracker.startFromReadyPose() }
@@ -391,6 +400,6 @@ export class LiveWorkoutTracker {
     }
 
     finishSet(timestamp: number) {
-        return this.tracker instanceof PostureAssessmentTracker ? this.tracker.finishSet(timestamp) : undefined
+        return this.tracker.finishSet(timestamp)
     }
 }

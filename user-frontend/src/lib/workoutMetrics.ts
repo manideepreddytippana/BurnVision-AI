@@ -1,4 +1,5 @@
 import type { ExerciseId, FormCue, TrackingUpdate } from './exerciseTracking'
+import { alignmentRuleFor } from './extendedPostureAssessment'
 import { POSTURE_VERSION, type AlignmentRule, type RangeRule, type TechniqueUpdate } from './postureAssessment'
 
 interface RepEvidence { pass: number; fail: number; unknown: number }
@@ -61,8 +62,8 @@ export class WorkoutMetrics {
         const technique = update.technique
         if (technique) {
             this.addRangeOutcome(technique.rangeOutcome)
-            if (exercise === 'pushup' || exercise === 'plank') {
-                const rule = exercise === 'pushup' ? 'pushup_alignment' : 'plank_alignment'
+            const rule = alignmentRuleFor(exercise)
+            if (rule) {
                 const totals = this.posture.alignment[rule] ??= { pass_ms: 0, fail_ms: 0, unknown_ms: 0, issues: 0 }
                 const observed = Math.min(technique.assessmentMs, update.observedMs)
                 if (technique.alignment?.status === 'pass') totals.pass_ms += observed

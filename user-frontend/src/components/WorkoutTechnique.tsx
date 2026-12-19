@@ -1,9 +1,11 @@
-import type { TechniqueUpdate } from '../lib/postureAssessment'
+import { RULE_LABELS, type RangeRule, type AlignmentRule, type TechniqueUpdate } from '../lib/postureAssessment'
 import type { WorkoutMetrics } from '../lib/workoutMetrics'
 
 const phaseLabels = {
     setup: 'Starting position', ready: 'Ready', descending: 'Lowering',
     bottom: 'Bottom position', ascending: 'Rising', hold: 'Holding',
+    opening: 'Opening', closing: 'Closing', lifting: 'Lifting', lowering: 'Lowering', peak: 'Peak position',
+    crouch: 'Crouching', supported_plank: 'Supported plank', returning: 'Returning to standing',
 }
 
 export function WorkoutTechnique({ technique }: { technique: TechniqueUpdate }) {
@@ -25,19 +27,19 @@ export function WorkoutTechnique({ technique }: { technique: TechniqueUpdate }) 
             )}
             {alignment && (
                 <div className="flex items-start justify-between gap-2">
-                    <span>Hip alignment</span>
+                    <span>{RULE_LABELS[alignment.rule]}</span>
                     <span className={alignment.status === 'pass' ? 'font-medium text-primary' : alignment.status === 'fail' ? 'font-medium text-amber-600 dark:text-amber-300' : 'text-muted-foreground'}>
-                        {alignment.status === 'pass' ? 'In line' : alignment.status === 'fail' ? (alignment.value! > 0 ? 'Hips too low' : 'Hips too high') : 'Unassessed'}
+                        {alignment.status === 'pass' ? 'Within target' : alignment.status === 'fail' ? 'Correction needed' : 'Unassessed'}
                     </span>
                 </div>
             )}
             {range?.value !== undefined && (
                 <div>
                     <div className="flex justify-between gap-2">
-                        <span>Deepest {range.rule === 'squat_range' ? 'knee' : 'elbow'} angle</span>
-                        <span className="font-medium tabular-nums">~{Math.round(range.value)}°</span>
+                        <span>{RULE_LABELS[range.rule]}</span>
+                        <span className="font-medium tabular-nums">{range.unit === 'degrees' ? `~${Math.round(range.value)}\u00b0` : `${Math.round(Math.max(0, Math.min(1, range.value)) * 100)}%`}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">Selected range target ≤ {range.target}° · camera estimate</p>
+                    <p className="text-xs text-muted-foreground">{range.unit === 'degrees' ? `Selected range target <= ${range.target} degrees` : 'Projected movement toward selected target'} - camera estimate</p>
                 </div>
             )}
         </div>
@@ -55,7 +57,7 @@ export function WorkoutTechniqueSummary({ metrics }: { metrics: WorkoutMetrics }
                 const assessed = values.pass + values.fail
                 return (
                     <div key={rule} className="space-y-1">
-                        <p className="font-medium">{rule === 'squat_range' ? 'Squat' : 'Pushup'} range</p>
+                        <p className="font-medium">{RULE_LABELS[rule as RangeRule]}</p>
                         <p>{assessed ? values.pass + ' of ' + assessed + ' assessed attempts reached the target band' : 'No conclusive range assessments'}</p>
                         {values.unknown > 0 && <p className="text-muted-foreground">{values.unknown} uncertain or interrupted attempts</p>}
                     </div>
@@ -67,8 +69,8 @@ export function WorkoutTechniqueSummary({ metrics }: { metrics: WorkoutMetrics }
                 const issueCount = values.issues
                 return (
                     <div key={rule} className="space-y-1">
-                        <p className="font-medium">{rule === 'pushup_alignment' ? 'Pushup' : 'Plank'} hip alignment</p>
-                        <p>{assessed ? 'In line for ' + Math.round(100 * values.pass_ms / assessed) + '% of assessed time' : 'Unassessed'}</p>
+                        <p className="font-medium">{RULE_LABELS[rule as AlignmentRule]}</p>
+                        <p>{assessed ? 'Within target for ' + Math.round(100 * values.pass_ms / assessed) + '% of assessed time' : 'Unassessed'}</p>
                         <p className="text-muted-foreground">{total ? Math.round(100 * assessed / total) : 0}% set-time coverage · {issueCount} correction {issueCount === 1 ? 'event' : 'events'}</p>
                     </div>
                 )

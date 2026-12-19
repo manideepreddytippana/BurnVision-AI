@@ -22,6 +22,14 @@ const joints = {
 } as const
 export type Joint = keyof typeof joints
 export const FORM_CUES = {
+    lunge_range: { text: 'Complete your selected lunge range, then return to standing.', joint: 'knee' },
+    jumping_jack_range: { text: 'Open your feet and raise both hands, then return.', joint: 'wrist' },
+    high_knee_range: { text: 'Lift toward your selected knee height, then lower.', joint: 'knee' },
+    burpee_range: { text: 'Crouch, extend into a supported plank, then return to standing.', joint: 'hip' },
+    situp_range: { text: 'Complete your selected torso lift before lowering.', joint: 'shoulder' },
+    leg_raise_range: { text: 'Lift through your selected range, then lower under control.', joint: 'ankle' },
+    bicycle_crunch_range: { text: 'Bring your opposite elbow and knee closer within your comfortable range.', joint: 'shoulder' },
+    alternate_sides: { text: 'Switch to the other side on the next repetition.', joint: 'knee' },
     raise_hips: { text: 'Lift your hips back in line.', joint: 'hip' },
     lower_hips: { text: 'Lower your hips back in line.', joint: 'hip' },
     raise_arms: { text: 'Raise both hands above your shoulders.', joint: 'wrist' },
@@ -29,7 +37,7 @@ export const FORM_CUES = {
     straighten_legs: { text: 'Keep your knees softly extended as you lift.', joint: 'knee' },
     squat_depth: { text: 'A little lower on your next squat.', joint: 'hip' },
     pushup_depth: { text: 'Lower a little farther on your next pushup, within your selected range.', joint: 'elbow' },
-    lunge_chest: { text: 'Bring your chest a little more upright.', joint: 'shoulder' },
+    lunge_chest: { text: 'Steady your torso as you lower and rise.', joint: 'shoulder' },
     situp_feet: { text: 'Keep your feet on the floor.', joint: 'ankle' },
     bicycle_reach: { text: 'Reach farther across next time.', joint: 'shoulder' },
 } as const

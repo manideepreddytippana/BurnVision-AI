@@ -10,7 +10,7 @@ import { WorkoutPoseOverlay } from '../components/WorkoutPoseOverlay'
 import { WorkoutTechnique, WorkoutTechniqueSummary } from '../components/WorkoutTechnique'
 import { WORKOUT_EXERCISES, type ExerciseId, type TrackingFrame, type TrackingUpdate } from '../lib/exerciseTracking'
 import { LiveWorkoutTracker, POSTURE_VERSION } from '../lib/postureAssessment'
-import { isPilotExercise, MAX_POSE_AGE_MS } from '../lib/poseQuality'
+import { MAX_POSE_AGE_MS } from '../lib/poseQuality'
 import { MAX_REPLAY_FRAMES, type PostureRecording } from '../lib/postureReplay'
 import { encodeRoomPose, type ReceivedPoseFrame } from '../lib/roomPosePacket'
 import { activeCalories, durationTotal, WorkoutMetrics, type EnergyProfile } from '../lib/workoutMetrics'
@@ -244,7 +244,7 @@ export default function LiveWorkout() {
             }
         }
         resetTracker()
-        if (import.meta.env.DEV && captureNextSet && isPilotExercise(exercise)) {
+        if (import.meta.env.DEV && captureNextSet) {
             poseSample.current = { version: 1, postureVersion: POSTURE_VERSION, exercise, variant, frames: [] }
             capturingSample.current = true
             setSampleReady(false)
@@ -477,7 +477,7 @@ export default function LiveWorkout() {
                                         <input type="checkbox" checked={voice.enabled} onChange={(event) => voice.setVoiceEnabled(event.target.checked)} />Voice cues
                                     </label>
                                 )}
-                                {import.meta.env.DEV && phase === 'setup' && isPilotExercise(exercise) && (
+                                {import.meta.env.DEV && phase === 'setup' && (
                                     <div className="flex w-full flex-wrap items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
                                         <label className="flex items-center gap-2"><input type="checkbox" checked={captureNextSet} onChange={event => setCaptureNextSet(event.target.checked)} /> Capture next set for replay (landmarks only)</label>
                                         {sampleReady && <Button variant="outline" size="sm" onClick={downloadSample}>Download sample</Button>}
